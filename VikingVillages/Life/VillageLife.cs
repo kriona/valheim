@@ -3773,7 +3773,7 @@ namespace VikingVillages
 			Village here = Village.Find(transform.position);
 			if (zdo.GetVec3(Village.VillageKey, Vector3.zero) != Vector3.zero)
 			{
-				Village own = Village.Of(zdo);
+				Village own = (Village.Of(zdo) ?? CityAtFarm(zdo));
 				if (own != null && own.DistanceOutside(transform.position) <= Village.FindReach)
 				{
 					zdo.Set(AwaySinceKey, 0L);

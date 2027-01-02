@@ -1254,8 +1254,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets what a pickable gives when the viking has room to carry it and the chests have room for it, past what the
-		/// other vikings bring there (see RoomPastOthers) - worked out once for each thing, as every ripe crop asks (see
-		/// HarvestRules.Gives)
+		/// other vikings bring there (see RoomPastOthers), or only room to carry it when the chests aren't known (see
+		/// HarvestChests) - worked out once for each thing, as every ripe crop asks (see HarvestRules.Gives)
 		/// </summary>
 		/// <param name="rules">What decides what it harvests, which keeps the answers</param>
 		/// <param name="pickable">The pickable</param>
@@ -1273,7 +1273,7 @@ namespace VikingVillages
 			{
 				ItemDrop.ItemData load = gives.Clone();
 				load.m_stack = CarriedLootOf(load) + amount;
-				if (CarryRoom(load, CarryLoot) < amount || !RoomPastOthers(rules, load) || !AnyHasRoom(load, rules.Chests))
+				if (CarryRoom(load, CarryLoot) < amount || (rules.Chests != null && (!RoomPastOthers(rules, load) || !AnyHasRoom(load, rules.Chests))))
 				{
 					gives = null;
 				}

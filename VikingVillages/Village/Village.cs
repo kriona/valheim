@@ -180,6 +180,11 @@ namespace VikingVillages
 		private static int enclosureMask;
 
 		private static readonly Dictionary<ZDOID, Village> loaded = new Dictionary<ZDOID, Village>();
+
+		/// <summary>
+		/// The cities with a farm in the Meadows that aren't loaded, by their anchors, for their vikings there (see Unloaded)
+		/// </summary>
+		private static readonly Dictionary<ZDOID, Village> unloaded = new Dictionary<ZDOID, Village>();
 		private static float nextRefresh;
 
 		/// <summary>
@@ -494,6 +499,7 @@ namespace VikingVillages
 			if (ZNetScene.instance == null)
 			{
 				loaded.Clear();
+				unloaded.Clear();
 				return;
 			}
 			HashSet<ZDOID> seen = new HashSet<ZDOID>();
@@ -511,7 +517,12 @@ namespace VikingVillages
 				}
 				if (!loaded.TryGetValue(zdo.m_uid, out Village village))
 				{
-					village = new Village();
+					// The vikings at a city's farm go on with the same village as the city loads
+					if (!unloaded.TryGetValue(zdo.m_uid, out village))
+					{
+						village = new Village();
+					}
+					unloaded.Remove(zdo.m_uid);
 					loaded[zdo.m_uid] = village;
 				}
 				village.Zdo = zdo;
@@ -529,9 +540,52 @@ namespace VikingVillages
 			}
 			foreach (ZDOID id in gone)
 			{
+				Village left = loaded[id];
 				loaded.Remove(id);
 				VillageLife.ForgetForage(id);
+				if (left.Zdo != null && left.Zdo.IsValid() && CityOutpost.SiteOf(left.Zdo) != Vector3.zero)
+				{
+					unloaded[id] = left;
+				}
 			}
+		}
+
+		/// <summary>
+		/// Gets a city by its anchor's ZDO whether or not it's loaded, for its vikings at its farm in the Meadows (see
+		/// CityOutpostAnchor) - one that isn't loaded is never among those Loaded lists, and has only what its anchor notes
+		/// </summary>
+		/// <param name="anchor">The anchor's ZDO</param>
+		/// <returns>The city, or null for an anchor with no houses noted</returns>
+		internal static Village Unloaded(ZDO anchor)
+		{
+			Refresh();
+			if (loaded.TryGetValue(anchor.m_uid, out Village village))
+			{
+				return(village);
+			}
+			if (anchor.GetByteArray(VillagePaths.HousesKey) == null || anchor.GetBool(VillagePaths.AbandonedKey))
+			{
+				return(null);
+			}
+			if (!unloaded.TryGetValue(anchor.m_uid, out village))
+			{
+				village = new Village();
+				unloaded[anchor.m_uid] = village;
+			}
+			village.Zdo = anchor;
+			village.View = null;
+			village.Read();
+			return(village);
+		}
+
+		/// <summary>
+		/// Checks whether the village is loaded, rather than one got by Unloaded
+		/// </summary>
+		/// <returns>True when it is</returns>
+		internal bool IsLoaded()
+		{
+			Refresh();
+			return(loaded.ContainsKey(Zdo.m_uid));
 		}
 
 		/// <summary>

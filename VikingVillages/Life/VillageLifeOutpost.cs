@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -42,6 +43,27 @@ namespace VikingVillages
 		private Vector3 outpostSite;
 		private bool outpostHere;
 		private int outpostFrame = -1;
+
+		/// <summary>
+		/// When a viking with no village loaded next looks whether it's at its city's farm
+		/// </summary>
+		private float nextCityAtFarm;
+
+		/// <summary>
+		/// Finds the viking's city while the city isn't loaded and the viking is at its farm (see CityOutpostAnchor) -
+		/// looking every WorkCheckInterval seconds until it has found it
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>The city, or null</returns>
+		private Village CityAtFarm(ZDO zdo)
+		{
+			if (village == null && Time.time < nextCityAtFarm)
+			{
+				return(null);
+			}
+			nextCityAtFarm = Time.time + WorkCheckInterval;
+			return(CityOutpostAnchor.CityOf(zdo));
+		}
 
 		/// <summary>
 		/// Finds where the viking's city's farm stands and whether the viking is there, once a frame
@@ -149,9 +171,13 @@ namespace VikingVillages
 		/// Gets the chests that have to take what the viking harvests - its city's for one at the farm or looking at it,
 		/// which brings the harvest home, and otherwise those it may use
 		/// </summary>
-		/// <returns>The chests</returns>
+		/// <returns>The chests, or null when the city isn't loaded, so what room it has isn't known</returns>
 		private List<Container> HarvestChests()
 		{
+			if (AtOutpost() && !village.IsLoaded())
+			{
+				return(null);
+			}
 			return((lookAcross || AtOutpost()) ? VillageChests(village) : UsableChests());
 		}
 
@@ -662,7 +688,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to the portal on this side and comes out of the one on the other. One with no way through a portal home
-			/// turns up at the city's rally point, so a portal taken down never leaves anyone behind
+			/// turns up at the city's rally point, so a portal taken down never leaves anyone behind - once the city is
+			/// loaded, when it isn't. Through a portal into a city that isn't loaded, it's there with what it carries once the
+			/// city loads
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's at the farm, or when it can't get there - coming home, it goes on to its repairs</returns>
@@ -671,7 +699,9 @@ namespace VikingVillages
 				ZDO anchor = life.village.Zdo;
 				TeleportWorld near = CityOutpostBuilder.Portal(anchor, !going);
 				TeleportWorld far = CityOutpostBuilder.Portal(anchor, going);
-				bool lost = (near == null || far == null);
+				bool away = (!going && !life.village.IsLoaded());
+				ZDO awayPortal = ((away && near != null && near.TargetFound()) ? ZDOMan.instance.GetZDO(near.m_nview.GetZDO().GetConnectionZDOID(ZDOExtraData.ConnectionType.Portal)) : null);
+				bool lost = (near == null || (far == null && awayPortal == null));
 				if (!lost)
 				{
 					if (!life.Go(dt, CityHub.FrontOf(near), 1f, false))
@@ -686,8 +716,13 @@ namespace VikingVillages
 					life.nextOutpostTrip = Time.time + OutpostTripPause;
 					return(true);
 				}
-				Vector3 spot = (lost ? life.village.RallyPoint() : CityHub.FrontOf(far));
-				if (!VillageRespawn.ZoneSettled(spot))
+				if (!lost && far == null)
+				{
+					CrossAway(awayPortal);
+					return(true);
+				}
+				Vector3 spot = ((lost && away) ? Vector3.zero : (lost ? life.village.RallyPoint() : CityHub.FrontOf(far)));
+				if ((lost && away) || !VillageRespawn.ZoneSettled(spot))
 				{
 					life.ai.StopMoving();
 					return(false);
@@ -700,6 +735,27 @@ namespace VikingVillages
 				}
 				Plugin.Log.LogInfo("City farm: " + life.LogName() + (going ? " goes to the farm" : " comes home from the farm") + (lost ? " with no portal to take, so it turns up at the city's rally point" : ""));
 				return(going);
+			}
+
+			/// <summary>
+			/// Comes out of a portal where nothing is loaded, a meter above its foot the way a player does (see
+			/// TeleportWorld.Teleport). The game unloads the viking on its next look at what's near, and it's held still until
+			/// then so it doesn't fall with no ground under it
+			/// </summary>
+			/// <param name="portal">The portal's ZDO</param>
+			private void CrossAway(ZDO portal)
+			{
+				Quaternion facing = portal.GetRotation();
+				Vector3 spot = portal.GetPosition() + facing * Vector3.forward * CityHub.FrontReach + Vector3.up;
+				life.CrossPortal(spot, facing);
+				life.nview.GetZDO().SetRotation(facing);
+				if (!ZoneSystem.instance.IsZoneLoaded(spot))
+				{
+					life.humanoid.m_body.isKinematic = true;
+				}
+				crossed = true;
+				life.nextOutpostTrip = Time.time + OutpostTripPause;
+				Plugin.Log.LogInfo("City farm: " + life.LogName() + " goes home from the farm to the city at " + Coords.Of(life.village.Farm) + ", which isn't loaded");
 			}
 		}
 

@@ -1273,12 +1273,14 @@ A city's first Farmer and first Farm Guard bring home the crops of its [farm in 
 1. **Setting out:** before 15:00, when the farm has something for them to harvest or plant. The Farm Guard also goes while the Farmer is there. They put away any loot they carry first, and don't set out during a raid
 2. **Taking along:** a cultivator when neither they nor the farm's chest has one, and a scythe for the Farmer. When the chest has fewer than 20 of a crop's seeds, they bring enough to make 50
 3. **Through the portal:** they walk to the city's portal to the farm and come out of the one there
-4. **At the farm:** they [tend the fields](#tend-the-fields) out of the farm's chest and do no other work. The Farmer harvests and plants, and the Farm Guard plants. With nothing left to plant, the Farm Guard stays within 6 meters of the Farmer
+4. **At the farm:** they [tend the fields](#tend-the-fields) out of the farm's chest and do no other work. Only the Farmer harvests, and the Farm Guard helps with the replanting. With nothing left to plant, the Farm Guard stays within 6 meters of the Farmer
 5. **In danger:** the Farm Guard fights, and the Farmer runs to the portal's open ground. Neither calls the city for help, and a raid on the city doesn't bring them home
 6. **Going home:** once nothing is left to do or their pack is full, and at 16:00 at the latest, ahead of the tavern. They leave their tools and up to 50 of each crop's seeds in the farm's chest and carry the rest home
 7. **Back in the city:** they repair worn tools at the forge, which the farm doesn't have, then put away the harvest. They wait 2 minutes before another trip
 
-With either portal gone, no one sets out, and anyone at the farm turns up in the middle of the city.
+With a player at the farm and none near the city, those at the farm still work and go home on time. They put the harvest away once the city runs again, and no one sets out until then.
+
+With either portal gone, no one sets out, and anyone at the farm turns up in the middle of the city, once it runs.
 
 ### Feed the Hens
 

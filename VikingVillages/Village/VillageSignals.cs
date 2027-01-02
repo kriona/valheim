@@ -114,6 +114,7 @@ namespace VikingVillages
 			VillageLocations.Register();
 			VillagePortals.Register();
 			CityHub.Register();
+			CityOutpostAnchor.Register();
 			CityGates.Register();
 			CityOrderClaims.Register();
 			CityFeasts.Register();

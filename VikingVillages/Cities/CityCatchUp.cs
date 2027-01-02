@@ -277,6 +277,11 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				// Crops are only counted, so those a player at the farm has loaded count too
+				if ((kind & Kind.Crop) != 0)
+				{
+					crops.Add(position);
+				}
 				if (!Free(zdo))
 				{
 					loaded++;
@@ -295,10 +300,6 @@ namespace VikingVillages
 				if ((kind & Kind.Fire) != 0 && Shift(zdo, ZDOVars.s_lastTime, gone, now))
 				{
 					fires++;
-				}
-				if ((kind & Kind.Crop) != 0)
-				{
-					crops.Add(position);
 				}
 			}
 			string fields = CatchUpFields(anchor, from, now, crops);

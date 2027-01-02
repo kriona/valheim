@@ -580,7 +580,7 @@ namespace VikingVillages
 		/// How far in front of a portal a traveler comes out of it and walks into it, in meters - out past the portal's
 		/// own exit, where a player comes out (see TeleportWorld.Teleport)
 		/// </summary>
-		private const float FrontReach = 2f;
+		internal const float FrontReach = 2f;
 
 		/// <summary>
 		/// Finds a city's hub portal to a biome, when it's loaded and joined to a portal on its other side - the spot in
