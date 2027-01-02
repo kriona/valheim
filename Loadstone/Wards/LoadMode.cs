@@ -1,13 +1,16 @@
 namespace Loadstone.Wards
 {
 	/// <summary>
-	/// What a ward keeps loaded - nothing, the area around it while a player is near, or the area around it always
+	/// What a ward keeps loaded - nothing, the area around it while a player is near, the area around it while a player
+	/// is near the other end of a portal in its circle, or the area around it always. The numbers are saved on wards, so
+	/// they never change
 	/// </summary>
 	internal enum LoadMode
 	{
 		Off = 0,
 		Near = 1,
-		Always = 2
+		Always = 2,
+		Portal = 3
 	}
 
 	/// <summary>
@@ -22,11 +25,12 @@ namespace Loadstone.Wards
 		/// <returns>The mode</returns>
 		internal static LoadMode Read(int value)
 		{
-			return(((value == (int)LoadMode.Near || value == (int)LoadMode.Always) ? (LoadMode)value : LoadMode.Off));
+			return(((value >= (int)LoadMode.Near && value <= (int)LoadMode.Portal) ? (LoadMode)value : LoadMode.Off));
 		}
 
 		/// <summary>
-		/// Gets the mode after one, as the key cycles them - Off, then Near, then Always, then Off again
+		/// Gets the mode after one, as the key cycles them - Off, then Near, then Portal, then Always, then Off
+		/// again
 		/// </summary>
 		/// <param name="mode">The mode</param>
 		/// <returns>The next</returns>
@@ -39,6 +43,10 @@ namespace Loadstone.Wards
 					return(LoadMode.Near);
 				}
 				case LoadMode.Near:
+				{
+					return(LoadMode.Portal);
+				}
+				case LoadMode.Portal:
 				{
 					return(LoadMode.Always);
 				}
@@ -88,6 +96,10 @@ namespace Loadstone.Wards
 				case LoadMode.Near:
 				{
 					return("Loaded when a player is near");
+				}
+				case LoadMode.Portal:
+				{
+					return("Loaded through a portal");
 				}
 				case LoadMode.Always:
 				{

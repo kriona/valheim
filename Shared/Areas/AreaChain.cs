@@ -75,6 +75,33 @@ namespace Kriona.Areas
 		}
 
 		/// <summary>
+		/// Finds the places a player's game runs the areas around through a link, like a pair of portals - each whose other
+		/// end is in the area around the player or a point they reach, however far away it is. A link isn't followed on
+		/// from a place reached through another, so a chain of them runs only its first
+		/// </summary>
+		/// <param name="reference">Where the player is</param>
+		/// <param name="reached">Where the points the player reaches are (see Reached)</param>
+		/// <param name="links">Each link - where its near end is, and the place its far end runs the area around</param>
+		/// <param name="inArea">Checks whether a point is in the area around another - the player's or a point's</param>
+		/// <returns>The places, each once, leaving out those already reached</returns>
+		internal static List<Vector3> Through(Vector3 reference, List<Vector3> reached, List<KeyValuePair<Vector3, Vector3>> links, System.Func<Vector3, Vector3, bool> inArea)
+		{
+			List<Vector3> places = new List<Vector3>();
+			foreach (KeyValuePair<Vector3, Vector3> link in links)
+			{
+				if (reached.Contains(link.Value) || places.Contains(link.Value))
+				{
+					continue;
+				}
+				if (inArea(reference, link.Key) || reached.Exists((Vector3 point) => inArea(point, link.Key)))
+				{
+					places.Add(link.Value);
+				}
+			}
+			return(places);
+		}
+
+		/// <summary>
 		/// Takes a point as reached, so the points in its area are reached through it
 		/// </summary>
 		/// <param name="index">The point's index in points</param>

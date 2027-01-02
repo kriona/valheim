@@ -8,7 +8,7 @@ The food plan for the cities of the Deep North. [CITIES.md](CITIES.md) has what 
 
 - **The city grows its crops on a farm in the Meadows,** through a portal (see [The Meadows Farm](#the-meadows-farm))
 - **A Farmer and a Farm Guard** work there, an NPC and a PC Viking
-- **One small building** stands there, for tools and the like. You make its blueprint
+- **One small building** stands there, about 12 by 12 meters, 3 by 3 stone foundations, with a chest for tools and seeds. You make its blueprint
 - **The farm is loaded whenever the city is,** but being at the farm doesn't load the city
 - **Loadstone** gets the same loading through portals, for players without Viking Villages. Both mods compile in the code for it, so neither needs the other
 - **Traders** are the backup for the crops
@@ -153,11 +153,11 @@ The server does it in both mods, every 2 seconds. It knows where every ward and 
 
 - **In Viking Villages:** the city keeps note of where its farm is. A player's game that runs the city runs the area around the farm too, however far away it is
   - **No ward is needed,** so the farm stays loaded when a ward or portal is broken, and without Loadstone
-- **In Loadstone** (decided): a new setting for a ward, "Loaded through a portal"
+- **In Loadstone** (built): a ward's "Loaded through a portal" setting
   - **When it loads:** while a portal inside the ward's circle is joined to one in an area a player's game runs, that game runs the area around the ward too
   - **When it unloads:** once the player leaves the other portal's area, or the portals aren't joined
   - **One way or both:** set on the far ward only, it works one way, and set on both, it works both ways
-  - **Through one portal only** (suggested), so a chain of portals can't load half the world
+  - **Through one portal only,** so a chain of portals can't load half the world
 - **The shared code** goes in `Shared\Areas\`, which both mods compile in. Loadstone leaves Viking wards alone, so the two never load the farm twice
 - **What it costs:** about what a player standing at the farm would
 
@@ -208,7 +208,7 @@ In the order to build it, on top of what an Ashlands city adds:
 3. **Foraging for lingonberries,** which no quest picks today
 4. **Hunts** for moose meat and seal blubber, each by how short it is
 5. **Seasoning of the Gourd** in `CitySpice`. The Bog Witch sells it to players only once the Deep North's boss is dead, which the Vikings' trips needn't wait for, as with the other spices
-6. **Loading through portals** in `Shared\Areas\`, with Loadstone's new setting. It can be built and released before any city is
+6. **Loading through portals** in `Shared\Areas\`, with Loadstone's new setting (built)
 7. **The Meadows farm:** finding it a site in the Meadows, leveling the ground, and building its fields, portal and building
 8. **Working away from the city:** fields, chests and chores all take a city to be one place around its plaza, so they have to learn of a second. The Farmer and Farm Guard also have to walk through the portal and back while both ends are loaded
 9. **Traders:** a Deep North trader selling the crops themselves when the city runs short

@@ -4,8 +4,9 @@ using UnityEngine;
 namespace Loadstone.Wards
 {
 	/// <summary>
-	/// Cycles what the ward the local player looks at keeps loaded - Off, then loaded when a player is near, then always
-	/// loaded - for its builder and the players it lets in, and shows it in the ward's hover text
+	/// Cycles what the ward the local player looks at keeps loaded - Off, then loaded when a player is near, then
+	/// loaded through a portal, then always loaded - for its builder and the players it lets in, and shows it in the
+	/// ward's hover text
 	/// </summary>
 	internal static class WardKey
 	{

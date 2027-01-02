@@ -7,8 +7,9 @@ namespace Loadstone.Wards
 {
 	/// <summary>
 	/// Keeps the world around players' wards loaded and running - a ward kept loaded when a player is near runs on the
-	/// game of each player who reaches it, as the game runs the area around the player, and a ward kept always loaded
-	/// runs on the server's own game, so on a dedicated server it runs with no player anywhere near (see AreaRunner)
+	/// game of each player who reaches it, as the game runs the area around the player, a ward kept loaded through a
+	/// portal on the game of each player near the portal joined to one in its circle, and a ward kept always loaded runs
+	/// on the server's own game, so on a dedicated server it runs with no player anywhere near (see AreaRunner)
 	/// </summary>
 	/// <remarks>
 	/// The server looks through the world for every ward every ScanInterval seconds, and every RefreshInterval seconds
@@ -46,9 +47,11 @@ namespace Loadstone.Wards
 		public static readonly int ModeKey = "kriona.Loadstone.mode".GetStableHashCode();
 
 		/// <summary>
-		/// On the server, the prefabs of the players' wards, found the first time it looks through the world
+		/// On the server, the prefabs of the players' wards, found the first time it looks through the world, and how far
+		/// each one's circle reaches, in meters, by its prefab's hash
 		/// </summary>
 		private static List<string> wardPrefabs;
+		private static readonly Dictionary<int, float> wardRadii = new Dictionary<int, float>();
 
 		/// <summary>
 		/// On the server, every ward that keeps something loaded, the look through the world for them going on and the
@@ -128,7 +131,8 @@ namespace Loadstone.Wards
 		}
 
 		/// <summary>
-		/// On the server, notes a ward a game changed and has the wards each game runs worked out again at once
+		/// On the server, notes a ward a game changed and has the wards each game runs worked out again at once - its
+		/// circle taken as the players' first ward's until the next look through the world finds its own
 		/// </summary>
 		/// <param name="sender">The game that changed it</param>
 		/// <param name="position">Where the ward stands</param>
@@ -139,7 +143,7 @@ namespace Loadstone.Wards
 			{
 				return;
 			}
-			LoadReach.Note(wards, position, LoadModes.Read(mode));
+			LoadReach.Note(wards, position, LoadModes.Read(mode), ((wardPrefabs != null && wardPrefabs.Count > 0) ? wardRadii[wardPrefabs[0].GetStableHashCode()] : 0f));
 			nextRefresh = 0f;
 		}
 
@@ -176,6 +180,7 @@ namespace Loadstone.Wards
 				if (ward != null && ward.m_ownerFaction == Character.Faction.Players && !found.Contains(prefab.name))
 				{
 					found.Add(prefab.name);
+					wardRadii[prefab.name.GetStableHashCode()] = ward.m_radius;
 				}
 			}
 			return(found);
@@ -222,7 +227,7 @@ namespace Loadstone.Wards
 				LoadMode mode = KeptOf(zdo);
 				if (mode != LoadMode.Off)
 				{
-					wards.Add(new LoadReach.Ward { Position = zdo.GetPosition(), Mode = mode });
+					wards.Add(new LoadReach.Ward { Position = zdo.GetPosition(), Mode = mode, Radius = (wardRadii.TryGetValue(zdo.GetPrefab(), out float radius) ? radius : 0f) });
 				}
 			}
 			scan.Clear();
@@ -237,9 +242,14 @@ namespace Loadstone.Wards
 		private static void Refresh()
 		{
 			HashSet<long> seen = new HashSet<long>();
+			List<KeyValuePair<Vector3, Vector3>> links = new List<KeyValuePair<Vector3, Vector3>>();
+			if (wards.Exists((LoadReach.Ward ward) => ward.Mode == LoadMode.Portal))
+			{
+				links = LoadReach.PortalLinks(wards, JoinedPortals());
+			}
 			long self = ZDOMan.GetSessionID();
 			seen.Add(self);
-			AreaRunner.Set(self, AreaOf(ZNet.instance.GetReferencePosition(), !ZNet.instance.IsDedicated(), true));
+			AreaRunner.Set(self, AreaOf(ZNet.instance.GetReferencePosition(), !ZNet.instance.IsDedicated(), true, links));
 			foreach (ZNetPeer peer in ZNet.instance.GetPeers())
 			{
 				if (!peer.IsReady())
@@ -247,9 +257,28 @@ namespace Loadstone.Wards
 					continue;
 				}
 				seen.Add(peer.m_uid);
-				AreaRunner.Set(peer.m_uid, AreaOf(peer.GetRefPos(), true, false));
+				AreaRunner.Set(peer.m_uid, AreaOf(peer.GetRefPos(), true, false, links));
 			}
 			AreaRunner.Keep(seen);
+		}
+
+		/// <summary>
+		/// Lists the world's joined portals, loaded or not, as the game joins them by their tags
+		/// </summary>
+		/// <returns>Where each stands, and where the one it's joined to does</returns>
+		private static List<KeyValuePair<Vector3, Vector3>> JoinedPortals()
+		{
+			List<KeyValuePair<Vector3, Vector3>> portals = new List<KeyValuePair<Vector3, Vector3>>();
+			foreach (ZDO portal in ZDOMan.instance.GetPortalList())
+			{
+				ZDOID other = portal.GetConnectionZDOID(ZDOExtraData.ConnectionType.Portal);
+				ZDO joined = (other.IsNone() ? null : ZDOMan.instance.GetZDO(other));
+				if (joined != null)
+				{
+					portals.Add(new KeyValuePair<Vector3, Vector3>(portal.GetPosition(), joined.GetPosition()));
+				}
+			}
+			return(portals);
 		}
 
 		/// <summary>
@@ -258,10 +287,11 @@ namespace Loadstone.Wards
 		/// <param name="reference">The game's reference position - its player's</param>
 		/// <param name="player">Whether the game has a player, who reaches the wards near them</param>
 		/// <param name="server">Whether it's the server's own game</param>
+		/// <param name="links">The portals that load wards (see LoadReach.PortalLinks)</param>
 		/// <returns>The area</returns>
-		private static AreaRunner.Area AreaOf(Vector3 reference, bool player, bool server)
+		private static AreaRunner.Area AreaOf(Vector3 reference, bool player, bool server, List<KeyValuePair<Vector3, Vector3>> links)
 		{
-			List<Vector3> centers = LoadReach.Centers(reference, player, server, wards, MostReach, (Vector3 from, Vector3 point) => AreaRunner.InGameArea(ZoneSystem.GetZone(from), point));
+			List<Vector3> centers = LoadReach.Centers(reference, player, server, wards, links, MostReach, (Vector3 from, Vector3 point) => AreaRunner.InGameArea(ZoneSystem.GetZone(from), point));
 			return(AreaRunner.Build(centers, new List<KeyValuePair<Vector3, float>>(), new List<KeyValuePair<Vector3, float>>()));
 		}
 
