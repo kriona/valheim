@@ -221,6 +221,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the portal's spares are topped up in the farm's chest, and nothing it doesn't keep is left there
+		/// </summary>
+		/// <param name="kept">How many the farm's chest keeps</param>
+		/// <param name="held">How many it holds</param>
+		/// <param name="carried">How many are carried</param>
+		/// <param name="left">How many are left</param>
+		[Theory]
+		[InlineData(20, 0, 20, 20)]
+		[InlineData(20, 15, 20, 5)]
+		[InlineData(20, 20, 20, 0)]
+		[InlineData(0, 0, 20, 0)]
+		public void LeavesSparesTheFarmKeeps(int kept, int held, int carried, int left)
+		{
+			Assert.Equal(left, CityOutpost.ToLeave(kept, held, carried));
+		}
+
+		/// <summary>
+		/// Checks that adding a sign's price to a portal's lists each item once
+		/// </summary>
+		[Fact]
+		public void AddsCostsUp()
+		{
+			List<KeyValuePair<string, int>> portal = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("FineWood", 20), new KeyValuePair<string, int>("Wood", 1) };
+			List<KeyValuePair<string, int>> sign = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Wood", 2), new KeyValuePair<string, int>("Coal", 1) };
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("FineWood", 20), new KeyValuePair<string, int>("Wood", 3), new KeyValuePair<string, int>("Coal", 1) }, PieceCosts.Sum(portal, sign));
+			Assert.Equal(2, portal.Count);
+		}
+
+		/// <summary>
 		/// Checks that a farm stays out of the water, off steep ground and out of other biomes
 		/// </summary>
 		[Fact]

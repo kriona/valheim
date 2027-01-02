@@ -155,6 +155,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Adds two costs up
+		/// </summary>
+		/// <param name="first">Each item's prefab name and how many</param>
+		/// <param name="second">The other cost</param>
+		/// <returns>What they take together, each item once, the first cost's items first</returns>
+		internal static List<KeyValuePair<string, int>> Sum(List<KeyValuePair<string, int>> first, List<KeyValuePair<string, int>> second)
+		{
+			List<KeyValuePair<string, int>> sum = new List<KeyValuePair<string, int>>(first);
+			foreach (KeyValuePair<string, int> item in second)
+			{
+				int at = sum.FindIndex((KeyValuePair<string, int> other) => other.Key == item.Key);
+				if (at >= 0)
+				{
+					sum[at] = new KeyValuePair<string, int>(item.Key, sum[at].Value + item.Value);
+				}
+				else
+				{
+					sum.Add(item);
+				}
+			}
+			return(sum);
+		}
+
+		/// <summary>
 		/// Works out what several of a piece take
 		/// </summary>
 		/// <param name="cost">What one takes, each item's prefab name and how many</param>

@@ -26,6 +26,11 @@ namespace VikingVillages
 			Village village = PieceDrops.VillageOf(__instance);
 			if (village == null)
 			{
+				// One outside its village, like those of a city's farm in the Meadows
+				if (PieceDrops.BuiltAway(__instance))
+				{
+					PieceDrops.Dropping = __instance;
+				}
 				return;
 			}
 			__state = __instance.m_resources;
@@ -43,8 +48,8 @@ namespace VikingVillages
 			if (__state != null)
 			{
 				__instance.m_resources = __state;
-				PieceDrops.Dropping = null;
 			}
+			PieceDrops.Dropping = null;
 		}
 	}
 

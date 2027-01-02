@@ -116,7 +116,19 @@ namespace VikingVillages
 		/// <returns>How many</returns>
 		internal static int SeedsToLeave(int held, int carried)
 		{
-			return(Mathf.Clamp(SeedsKept - held, 0, carried));
+			return(ToLeave(SeedsKept, held, carried));
+		}
+
+		/// <summary>
+		/// Works out how many of something stay in the farm's chest as someone goes home
+		/// </summary>
+		/// <param name="kept">How many the chest keeps</param>
+		/// <param name="held">How many it holds</param>
+		/// <param name="carried">How many they carry</param>
+		/// <returns>How many</returns>
+		internal static int ToLeave(int kept, int held, int carried)
+		{
+			return(Mathf.Clamp(kept - held, 0, carried));
 		}
 
 		/// <summary>

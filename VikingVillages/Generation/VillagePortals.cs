@@ -57,7 +57,7 @@ namespace VikingVillages
 		/// </summary>
 		public const string StonePortal = "portal_stone";
 		public const string WoodPortal = "portal_wood";
-		private const string SignPrefab = "sign";
+		internal const string SignPrefab = "sign";
 
 		/// <summary>
 		/// What a portal's sign starts with, before the village's name, for white text
@@ -838,7 +838,19 @@ namespace VikingVillages
 		/// <returns>True when one does</returns>
 		internal static bool HasSign(GameObject portal, string portalPrefab)
 		{
-			if (!PlaceSign(portalPrefab, portal.transform.position, portal.transform.rotation, out Vector3 signAt, out Quaternion _))
+			return(HasSign(portalPrefab, portal.transform.position, portal.transform.rotation));
+		}
+
+		/// <summary>
+		/// Checks whether a sign stands where a portal's hangs, for one that may be gone
+		/// </summary>
+		/// <param name="portalPrefab">The portal's prefab</param>
+		/// <param name="at">Where the portal stands</param>
+		/// <param name="rotation">Which way it faces</param>
+		/// <returns>True when one does</returns>
+		internal static bool HasSign(string portalPrefab, Vector3 at, Quaternion rotation)
+		{
+			if (!PlaceSign(portalPrefab, at, rotation, out Vector3 signAt, out Quaternion _))
 			{
 				return(false);
 			}

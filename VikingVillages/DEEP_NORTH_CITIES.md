@@ -158,7 +158,7 @@ Built, as [Work the Meadows Farm](JOBS.md#work-the-meadows-farm) in JOBS.md has 
 
 - **The day:** the Farmer and Farm Guard go through the portal in their work time, before 15:00, and bring the harvest home by 16:00, before the tavern
 - **The Farmer** harvests and plants. The Farm Guard helps with the planting and fights off what comes near
-- **The building** keeps a scythe, cultivators and seeds. Neither of them sleeps there
+- **The building** keeps a scythe, cultivators, seeds and spare materials to build the portal back if it's destroyed while they're there. Neither of them sleeps there
 - **Left there when the city unloads:** they start again where their schedule has them once the city is back, as the rest of the city does. If you're at the farm in the meantime, they work on and go home through the portal on time
 - **While nothing is loaded,** the crops keep growing, as yours do
 

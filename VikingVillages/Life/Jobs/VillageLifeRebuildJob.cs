@@ -72,6 +72,12 @@ namespace VikingVillages
 		{
 			private readonly PieceRecord record;
 			private readonly bool isFire;
+
+			/// <summary>
+			/// Whether it's the portal of the city's farm in the Meadows, which the farm's chest keeps spares for
+			/// </summary>
+			private readonly bool farmPortal;
+
 			private readonly List<KeyValuePair<string, int>> needs;
 			private readonly List<KeyValuePair<string, int>> bossDrops;
 			private readonly CraftFetch fetch;
@@ -106,7 +112,8 @@ namespace VikingVillages
 			{
 				record = missing;
 				isFire = fire;
-				needs = PieceCosts.OthersOf(missing.Prefab, missing.Skin);
+				farmPortal = (owner.village != null && CityOutpostBuilder.IsPortal(owner.village.Zdo, missing));
+				needs = (farmPortal ? CityOutpostBuilder.PortalNeeds(missing) : PieceCosts.OthersOf(missing.Prefab, missing.Skin));
 				bossDrops = PieceCosts.BossDropsOf(missing.Prefab, missing.Skin);
 				fetch = new CraftFetch(owner, true);
 				work = new HammerWork(owner, RebuildSwings);
@@ -184,6 +191,10 @@ namespace VikingVillages
 				{
 					built = VillageTraining.Rebuild(life.village, record);
 				}
+				else if (farmPortal)
+				{
+					built = CityOutpostBuilder.RebuildPortal(life.village.Zdo);
+				}
 				else
 				{
 					built = VillageRecords.Rebuild(life.village, record);
@@ -199,6 +210,10 @@ namespace VikingVillages
 						BossStore.Take(life.village, drop.Key, drop.Value, "to build back its " + RecordName(record) + " at " + Coords.Of(record.Position));
 					}
 					life.UseWood(record.Wood);
+					if (farmPortal)
+					{
+						life.PickUpSpares(record.Position);
+					}
 					life.NoteWorkDone(EmoteSpeech.BuildWork);
 				}
 				return(true);

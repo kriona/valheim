@@ -283,12 +283,66 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks what the viking does at the farm - its fields while they have work for it, a Farm Guard guarding the
-		/// Farmer while they work, and otherwise going home
+		/// How near where the farm's portal stood what it dropped is picked up, in meters
+		/// </summary>
+		private const float SparesReach = 5f;
+
+		/// <summary>
+		/// Checks whether the farm's portal is gone and is being built back, or the viking can build it back out of the
+		/// farm's chest (see CityOutpostBuilder.Spares)
+		/// </summary>
+		/// <param name="record">Set to the portal</param>
+		/// <returns>True when it is or can</returns>
+		private bool PortalWorkWaits(out PieceRecord record)
+		{
+			if (!CityOutpostBuilder.PortalGone(village.Zdo, out record))
+			{
+				return(false);
+			}
+			return(HeldByOther(RecordKey(record)) || (HasHammer() && !Warded(record.Position) && !AvoidsWorkAt(record.Position) && !RebuildGivenUp(record) && HasBuildNeeds(CityOutpostBuilder.PortalNeeds(record), new List<KeyValuePair<string, int>>())));
+		}
+
+		/// <summary>
+		/// Picks up what the farm's portal dropped as it broke, lying where it stood, to go back in the farm's chest as
+		/// spares
+		/// </summary>
+		/// <param name="at">Where the portal stood</param>
+		private void PickUpSpares(Vector3 at)
+		{
+			List<KeyValuePair<string, int>> spares = CityOutpostBuilder.Spares();
+			foreach (ItemDrop drop in ItemDrop.s_instances.ToArray())
+			{
+				if (drop == null || drop.m_nview == null || !drop.m_nview.IsValid() || drop.m_itemData.m_dropPrefab == null || Utils.DistanceXZ(drop.transform.position, at) > SparesReach)
+				{
+					continue;
+				}
+				string name = PrefabNames.Of(drop.m_itemData.m_dropPrefab);
+				if (!spares.Exists((KeyValuePair<string, int> spare) => spare.Key == name) || !OwnItem(drop.m_nview))
+				{
+					continue;
+				}
+				ItemDrop.ItemData item = TakingOf(drop.m_nview, null);
+				int taken = ((item != null) ? Carry(item, item.m_stack, CarryLoot) : 0);
+				if (taken > 0)
+				{
+					TakeLying(drop.m_nview, item, taken);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Picks what the viking does at the farm - building its portal back when that's gone, its fields while they have
+		/// work for it, a Farm Guard guarding the Farmer while they work, and otherwise going home, once the portal another
+		/// viking builds back stands
 		/// </summary>
 		/// <returns>The job</returns>
 		private Job FindOutpostWork()
 		{
+			bool portalWaits = PortalWorkWaits(out PieceRecord portal);
+			if (portalWaits && !HeldByOther(RecordKey(portal)) && ClaimWork(RecordKey(portal)))
+			{
+				return(new RebuildJob(this, portal, false));
+			}
 			if (!OutpostDayOver())
 			{
 				EatOwnInCity();
@@ -302,7 +356,7 @@ namespace VikingVillages
 					return(new OutpostGuardJob(this, guarded));
 				}
 			}
-			return(new OutpostTripJob(this, false));
+			return(portalWaits ? (Job)new IdleJob(this, WorkCheckInterval) : new OutpostTripJob(this, false));
 		}
 
 		/// <summary>
@@ -313,11 +367,11 @@ namespace VikingVillages
 		/// <returns>True, as its life handled the update</returns>
 		private bool LiveAtOutpost(float dt)
 		{
-			if (job != null && !(job is OutpostTripJob || job is FarmJob || job is OutpostGuardJob || job is IdleJob))
+			if (job != null && !(job is OutpostTripJob || job is FarmJob || job is OutpostGuardJob || job is RebuildJob || job is IdleJob))
 			{
 				Interrupt("being at the city's farm");
 			}
-			if (job != null && !(job is OutpostTripJob) && Time.time >= nextWorkCheck)
+			if (job != null && !(job is OutpostTripJob || job is RebuildJob || job is IdleJob) && Time.time >= nextWorkCheck)
 			{
 				nextWorkCheck = Time.time + WorkCheckInterval;
 				if (OutpostDayOver())
@@ -368,8 +422,8 @@ namespace VikingVillages
 			private readonly bool going;
 
 			/// <summary>
-			/// The seeds it takes along from the city's chests, by prefab name, with how many, the chest it takes the next of
-			/// them from, the tools it still has to get, and its run to get the next
+			/// The seeds and the portal's spares it takes along from the city's chests, by prefab name, with how many, the
+			/// chest it takes the next of them from, the tools it still has to get, and its run to get the next
 			/// </summary>
 			private readonly List<KeyValuePair<string, int>> brings = new List<KeyValuePair<string, int>>();
 			private Container chest;
@@ -389,6 +443,13 @@ namespace VikingVillages
 			private bool packed;
 			private bool crossed;
 			private float actAt = -1f;
+
+			/// <summary>
+			/// When it first found no way home through a portal, in Time.time seconds, or -1, and how long it waits for one
+			/// before it goes without, in seconds
+			/// </summary>
+			private float lostSince = -1f;
+			private const float JoinWait = 30f;
 
 			/// <summary>
 			/// Makes the job
@@ -426,11 +487,13 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Works out what it takes along that the farm's chest lacks - seeds, and the tools it has none of either
+			/// Works out what it takes along that the farm's chest lacks - seeds, the spares its portal is built back with, and
+			/// the tools it has none of either
 			/// </summary>
 			private void PlanBrings()
 			{
 				HashSet<string> seeds = CityOutpostBuilder.Seeds();
+				List<KeyValuePair<string, int>> spares = CityOutpostBuilder.Spares();
 				Dictionary<string, int> held = new Dictionary<string, int>();
 				tools.Add(CultivatorPrefab);
 				if (life.WorksOutpost(out bool farmer) && farmer)
@@ -445,6 +508,10 @@ namespace VikingVillages
 					{
 						held[seed] = Stored(seed, life.UsableChests());
 					}
+					foreach (KeyValuePair<string, int> spare in spares)
+					{
+						held[spare.Key] = Stored(spare.Key, life.UsableChests());
+					}
 				}
 				finally
 				{
@@ -456,6 +523,14 @@ namespace VikingVillages
 					if (bring > 0)
 					{
 						brings.Add(new KeyValuePair<string, int>(seed, bring));
+					}
+				}
+				foreach (KeyValuePair<string, int> spare in spares)
+				{
+					int bring = spare.Value - held[spare.Key] - life.CarriedCraft(spare.Key);
+					if (bring > 0)
+					{
+						brings.Add(new KeyValuePair<string, int>(spare.Key, bring));
 					}
 				}
 				tools.RemoveAll((string tool) => life.OwnTool(tool) != null || life.ReclaimCarriedTool(tool) != null);
@@ -543,7 +618,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Takes the seeds the farm is short of from the city's chests, one kind at a time
+			/// Takes the seeds and spares the farm is short of from the city's chests, one kind at a time
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has what the chests hold of them</returns>
@@ -577,7 +652,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Leaves its tools and the seeds the farm keeps in the farm's chest
+			/// Leaves its tools and the seeds and spares the farm keeps in the farm's chest
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has, or there's no chest it can leave them in</returns>
@@ -616,6 +691,11 @@ namespace VikingVillages
 					else if (seeds.Contains(name) && VikingItems.IsCarried(item))
 					{
 						Store(pack, item, CityOutpost.SeedsToLeave(CityChests.Held(chest, name), item.m_stack));
+					}
+					else if (VikingItems.IsCarried(item))
+					{
+						int kept = CityOutpostBuilder.Spares().Find((KeyValuePair<string, int> spare) => spare.Key == name).Value;
+						Store(pack, item, CityOutpost.ToLeave(kept, CityChests.Held(chest, name), item.m_stack));
 					}
 				}
 				chest.m_closeEffects.Create(chest.transform.position, chest.transform.rotation);
@@ -710,6 +790,21 @@ namespace VikingVillages
 					}
 					lost = life.moveFailed;
 					life.moveFailed = false;
+				}
+				// A portal gone at the farm is built back first (see FindOutpostWork), and one just built back takes the game a
+				// few seconds to join
+				if (lost && !going)
+				{
+					if (life.PortalWorkWaits(out PieceRecord _))
+					{
+						return(true);
+					}
+					lostSince = ((lostSince < 0f) ? Time.time : lostSince);
+					if (Time.time - lostSince < JoinWait)
+					{
+						life.ai.StopMoving();
+						return(false);
+					}
 				}
 				if (lost && going)
 				{

@@ -1271,7 +1271,7 @@ A city's Farmer or Farm Guard whose work time ends at 17:00 with today's quarter
 A city's first Farmer and first Farm Guard bring home the crops of its [farm in the Meadows](LOGIC.md#the-meadows-farm), in their work time:
 
 1. **Setting out:** before 15:00, when the farm has something for them to harvest or plant. The Farm Guard also goes while the Farmer is there. They put away any loot they carry first, and don't set out during a raid
-2. **Taking along:** a cultivator when neither they nor the farm's chest has one, and a scythe for the Farmer. When the chest has fewer than 20 of a crop's seeds, they bring enough to make 50
+2. **Taking along:** a cultivator when neither they nor the farm's chest has one, and a scythe for the Farmer. When the chest has fewer than 20 of a crop's seeds, they bring enough to make 50. They also bring what the city has of any spare portal materials the chest lacks
 3. **Through the portal:** they walk to the city's portal to the farm and come out of the one there
 4. **At the farm:** they [tend the fields](#tend-the-fields) out of the farm's chest and do no other work. Only the Farmer harvests, and the Farm Guard helps with the replanting. With nothing left to plant, the Farm Guard stays within 6 meters of the Farmer
 5. **In danger:** the Farm Guard fights, and the Farmer runs to the portal's open ground. Neither calls the city for help, and a raid on the city doesn't bring them home
@@ -1280,7 +1280,9 @@ A city's first Farmer and first Farm Guard bring home the crops of its [farm in 
 
 With a player at the farm and none near the city, those at the farm still work and go home on time. They put the harvest away once the city runs again, and no one sets out until then.
 
-With either portal gone, no one sets out, and anyone at the farm turns up in the middle of the city, once it runs.
+When the farm's portal is destroyed, a Viking there with a working hammer builds it back from the spares in the farm's chest, ahead of any other work, and its sign too if that's gone. They pick up what the old one dropped and put it in the chest as the new spares. The others farm on, or wait for the portal when it's time to go home.
+
+With either portal gone, no one sets out. Anyone at the farm who can't build its portal back, or finds the city's gone, turns up in the middle of the city, once it runs.
 
 ### Feed the Hens
 

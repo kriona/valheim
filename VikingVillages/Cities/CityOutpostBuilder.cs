@@ -271,7 +271,7 @@ namespace VikingVillages
 			}
 			timer.Lap("its fields");
 			BuildChest(CityOutpost.At(site, layout.Building));
-			GameObject portal = PutPortal(CityOutpost.At(site, layout.Portal), Quaternion.Euler(0f, CityOutpost.PortalYaw, 0f), TagOf(anchor, name), name);
+			GameObject portal = PutPortal(CityOutpost.At(site, layout.Portal), PortalRotation(), TagOf(anchor, name), name);
 			timer.Lap("its chest and portal");
 			anchor.Set(CityFarms.FieldsKey, CityFarms.WriteFields(CityOutpost.WithFarm(CityFarms.ReadFields(anchor.GetByteArray(CityFarms.FieldsKey)), fields)));
 			anchor.Set(CityOutpost.StageKey, (int)CityOutpost.Stage.Built);
@@ -325,8 +325,100 @@ namespace VikingVillages
 			Container container = chest.GetComponent<Container>();
 			if (container != null)
 			{
-				CityStock.Fill(container, Starting);
+				List<CityStock.Entry> entries = new List<CityStock.Entry>(Starting);
+				foreach (KeyValuePair<string, int> spare in Spares())
+				{
+					entries.Add(new CityStock.Entry { Item = spare.Key, Count = spare.Value });
+				}
+				CityStock.Fill(container, entries);
 			}
+		}
+
+		/// <summary>
+		/// Gets which way a farm's portal faces
+		/// </summary>
+		/// <returns>The rotation</returns>
+		private static Quaternion PortalRotation()
+		{
+			return(Quaternion.Euler(0f, CityOutpost.PortalYaw, 0f));
+		}
+
+		/// <summary>
+		/// Lists what the farm's chest keeps to build its portal back with - what a player pays for the portal and its sign
+		/// </summary>
+		/// <returns>Each item's prefab name and how many</returns>
+		internal static List<KeyValuePair<string, int>> Spares()
+		{
+			return(PieceCosts.Sum(PieceCosts.Of(VillagePortals.WoodPortal), PieceCosts.Of(VillagePortals.SignPrefab)));
+		}
+
+		/// <summary>
+		/// Checks whether a farm's portal is gone, so it's to be built back
+		/// </summary>
+		/// <param name="anchor">The city's anchor</param>
+		/// <param name="record">Set to the portal, as it's built back</param>
+		/// <returns>False while it stands, with no farm built, or before everything where it stood has loaded</returns>
+		internal static bool PortalGone(ZDO anchor, out PieceRecord record)
+		{
+			record = default;
+			if (CityOutpost.StageOf(anchor) != CityOutpost.Stage.Built || ZDOMan.instance == null)
+			{
+				return(false);
+			}
+			Vector3 at = CityOutpost.At(CityOutpost.SiteOf(anchor), CityOutpost.Lay(SpacingOf).Portal);
+			record = new PieceRecord { Prefab = VillagePortals.WoodPortal.GetStableHashCode(), Position = at, Rotation = PortalRotation() };
+			return(VillageRespawn.ZoneSettled(at) && !ZDOMan.instance.GetPortalList().Exists((ZDO zdo) => zdo.IsValid() && Utils.DistanceXZ(zdo.GetPosition(), at) <= PortalMatch));
+		}
+
+		/// <summary>
+		/// Checks whether a piece to build back is a farm's portal (see PortalGone)
+		/// </summary>
+		/// <param name="anchor">The city's anchor</param>
+		/// <param name="record">The piece</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsPortal(ZDO anchor, PieceRecord record)
+		{
+			return(record.Prefab == VillagePortals.WoodPortal.GetStableHashCode() && CityOutpost.IsAt(CityOutpost.SiteOf(anchor), record.Position));
+		}
+
+		/// <summary>
+		/// Gets what it takes to build a farm's portal back - with its sign's price when that's gone too
+		/// </summary>
+		/// <param name="record">The portal (see PortalGone)</param>
+		/// <returns>Each item's prefab name and how many</returns>
+		internal static List<KeyValuePair<string, int>> PortalNeeds(PieceRecord record)
+		{
+			bool sign = VillagePortals.HasSign(VillagePortals.WoodPortal, record.Position + Vector3.down * VillagePortals.PortalSink, record.Rotation);
+			return(sign ? PieceCosts.Of(VillagePortals.WoodPortal) : Spares());
+		}
+
+		/// <summary>
+		/// Builds a farm's portal back under its name, so the game joins it to the city's again, with its sign when that's
+		/// gone too
+		/// </summary>
+		/// <param name="anchor">The city's anchor</param>
+		/// <returns>False when it still stands or an active ward covers it</returns>
+		internal static bool RebuildPortal(ZDO anchor)
+		{
+			string tag = anchor.GetString(TagKey);
+			if (tag.Length == 0 || !PortalGone(anchor, out PieceRecord record) || VillageLife.Warded(record.Position))
+			{
+				return(false);
+			}
+			VillageNames.At(anchor, out string name, out string _);
+			GameObject portal = PutPortal(record.Position, record.Rotation, tag, name);
+			if (portal == null)
+			{
+				return(false);
+			}
+			WearNTear wear = portal.GetComponent<WearNTear>();
+			if (wear != null)
+			{
+				wear.OnPlaced();
+			}
+			ReinforcedGrausten.PlaceEffect(portal)?.Create(portal.transform.position, record.Rotation, portal.transform);
+			Plugin.Log.LogInfo("City farm: the portal of the farm of " + name + " is built back at " + Coords.Of(record.Position));
+			return(true);
 		}
 
 		/// <summary>
@@ -351,7 +443,10 @@ namespace VikingVillages
 			{
 				view.GetZDO().Set(ZDOVars.s_tag, tag);
 			}
-			VillagePortals.PutSign(portal, VillagePortals.WoodPortal, sign, out Vector3 _);
+			if (!VillagePortals.HasSign(portal, VillagePortals.WoodPortal))
+			{
+				VillagePortals.PutSign(portal, VillagePortals.WoodPortal, sign, out Vector3 _);
+			}
 			return(portal);
 		}
 

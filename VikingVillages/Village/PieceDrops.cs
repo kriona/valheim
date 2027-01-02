@@ -38,7 +38,7 @@ namespace VikingVillages
 			Village village = Village.Find(position);
 			if (village == null)
 			{
-				if (zdo.GetBool(VillageRecords.BuiltKey) || zdo.GetBool(VillagePaths.BonfireKey))
+				if ((zdo.GetBool(VillageRecords.BuiltKey) || zdo.GetBool(VillagePaths.BonfireKey)) && TakesBossDrop(piece))
 				{
 					Plugin.Log.LogWarning("Boss drops: a village's " + Utils.GetPrefabName(piece.gameObject) + " at " + Coords.Of(position) + " broke with its village not loaded");
 				}
@@ -46,6 +46,29 @@ namespace VikingVillages
 			}
 			bool own = (zdo.GetBool(VillageRecords.BuiltKey) || zdo.GetBool(VillagePaths.BonfireKey) || village.OwnsPiece(position));
 			return(own ? village : null);
+		}
+
+		/// <summary>
+		/// Checks whether a piece is one the mod built that takes no boss drops, so it drops all of what it's built from
+		/// with no village around it too, like the portal of a city's farm in the Meadows
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <returns>True when it is</returns>
+		internal static bool BuiltAway(Piece piece)
+		{
+			ZNetView view = ((piece != null) ? piece.m_nview : null);
+			ZDO zdo = ((view != null && view.IsValid()) ? view.GetZDO() : null);
+			return(zdo != null && zdo.GetLong(ZDOVars.s_creator, 0L) == 0L && zdo.GetBool(VillageRecords.BuiltKey) && !TakesBossDrop(piece));
+		}
+
+		/// <summary>
+		/// Checks whether a piece takes a boss drop to build
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <returns>True when it does</returns>
+		private static bool TakesBossDrop(Piece piece)
+		{
+			return(System.Array.Exists(piece.m_resources, (Piece.Requirement requirement) => requirement.m_resItem != null && BossStore.IsBossDrop(requirement.m_resItem.gameObject.name)));
 		}
 
 		/// <summary>
