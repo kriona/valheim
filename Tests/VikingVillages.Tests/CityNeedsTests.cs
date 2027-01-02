@@ -378,5 +378,17 @@ namespace VikingVillages.Tests
 			Assert.False(CityNeeds.SapLow(null));
 			Assert.False(CityNeeds.SapSpare(null));
 		}
+
+		/// <summary>
+		/// Checks that an Ashlands city never goes out for sap, however little it has
+		/// </summary>
+		[Fact]
+		public void AshlandsCitiesCollectNoSap()
+		{
+			CityLedger ledger = new CityLedger { Diet = CityFood.Diet.AshlandsFeast };
+			ledger.Kept[SapExtractors.Sap] = 1200;
+			Assert.False(CityNeeds.SapLow(ledger));
+			Assert.False(CityNeeds.SapSpare(ledger));
+		}
 	}
 }

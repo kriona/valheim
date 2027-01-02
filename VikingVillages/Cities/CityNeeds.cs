@@ -151,6 +151,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city collects sap - all but one in the Ashlands, which buys it from traders (see
+		/// AshlandsSupplies)
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>True when it does</returns>
+		private static bool CollectsSap(CityLedger ledger)
+		{
+			return(ledger != null && CityFood.CityOf(ledger.Diet) != CityKind.Ashlands);
+		}
+
+		/// <summary>
 		/// Checks whether a harbor has less sap than it keeps (see SapExtractors.Kept), so collecting more comes ahead of
 		/// its other foraging
 		/// </summary>
@@ -158,7 +169,7 @@ namespace VikingVillages
 		/// <returns>True when it has</returns>
 		internal static bool SapLow(CityLedger ledger)
 		{
-			return(ledger != null && SapHeld(ledger) < SapExtractors.Kept);
+			return(CollectsSap(ledger) && SapHeld(ledger) < SapExtractors.Kept);
 		}
 
 		/// <summary>
@@ -169,7 +180,7 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		internal static bool SapSpare(CityLedger ledger)
 		{
-			return(ledger != null && Forage(ledger).Count == 0 && ForageRoom(CityLedger.Get(ledger.Kept, SapExtractors.Sap), SapHeld(ledger), SapExtractors.TripHaul) > 0);
+			return(CollectsSap(ledger) && Forage(ledger).Count == 0 && ForageRoom(CityLedger.Get(ledger.Kept, SapExtractors.Sap), SapHeld(ledger), SapExtractors.TripHaul) > 0);
 		}
 
 		/// <summary>
