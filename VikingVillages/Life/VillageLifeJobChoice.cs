@@ -1066,8 +1066,9 @@ namespace VikingVillages
 		/// left by the village's old fire to take down for its wood, then the village's cart to take down an old one of,
 		/// fetch back or build (see FindCartWork), then a boat lost on a quest to build back (see FindBoatWork), then another
 		/// chest to build when the chests run low on room (see FindChestWork), then for a city's Maintenance Worker a
-		/// refinery's gate to shut (see FindRefineryGateWork) and a harbor's hurt, hungry valkyrie to feed (see
-		/// FindValkyrieFeedWork), then a missing piece to rebuild, then the fire
+		/// refinery's gate to shut (see FindRefineryGateWork), a harbor's hurt, hungry valkyrie to feed (see
+		/// FindValkyrieFeedWork) and a shield generator to fuel (see FindShieldFuelWork), then a missing piece to rebuild,
+		/// then the fire
 		/// to stack when it isn't full and no other viking is on it, then for a city's Maintenance Worker the city's trees
 		/// that were cut down to plant again (see FindTreeWork), then arrows to craft at the workbench when it has a bow
 		/// and is missing a batch, then a torch or a missing weapon to craft, then a weapon, armor or a shield better than
@@ -1476,6 +1477,13 @@ namespace VikingVillages
 			if (feedValkyrie != null)
 			{
 				return(feedValkyrie);
+			}
+			// A city's fields under a dome that shrinks back from them are out in the heat
+			Job fuelShield = (CityLets(CityChores.Chore.FuelShield) ? FindShieldFuelWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "fuel a shield generator", start);
+			if (fuelShield != null)
+			{
+				return(fuelShield);
 			}
 			// A village with no axe makes one ahead of the work that would burn its wood. Stranded with too little wood
 			// to make one, a village in the Meadows stocks its chests with the wood lying about until it has what a

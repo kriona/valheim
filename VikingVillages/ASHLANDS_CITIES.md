@@ -166,7 +166,7 @@ In the order to build it:
 6. **Fiery spice** (built): see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md
 7. **Traders** (built, coming by the road for now): see [EVENTS.md](EVENTS.md#in-a-city-1) for when they come, [TRADER.md](TRADER.md#in-a-city) for what they bring and [JOBS.md](JOBS.md#trade-with-the-trader) for what the Merchants buy and sell
 8. **Traders on valkyries,** taking turns at the [landing spot](#the-landing-spot) and flying out again. Travelers from the Mistlands already fly in and have their valkyries roost on roofs, and a harbor's valkyries already take turns at theirs
-9. **Fueling the shield generators,** the Maintenance Worker's job, with charred bones
+9. **Fueling the shield generators** (built): see [Fuel a Shield Generator](JOBS.md#fuel-a-shield-generator) in JOBS.md
 10. **Reinforced grausten:** taking it in blueprints, reading walls made of it, and Vikings repairing it and building it back (see [The Walls](#the-walls))
 11. **Placing the city:** a search for sites, its layout, names and colors, and a portal hub with 2 portals. It needs your blueprints
 12. **Dialog** for life in the Ashlands (see [Dialog](#dialog))

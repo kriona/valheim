@@ -111,8 +111,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The chests only the buildings past the Plains have, beside those of Roles (see OwnRoles) - the Cookhouse's of sap
-		/// and of mushrooms, the Storage Hall's of a harbor's tools or of an Ashlands city's seeds and farm tools, and the
-		/// Smithy's of a harbor's carapace or an Ashlands city's asksvin hides
+		/// and of mushrooms, the Storage Hall's of a harbor's tools or of an Ashlands city's seeds, farm tools and the
+		/// bones for its shield generators, and the Smithy's of a harbor's carapace or an Ashlands city's asksvin hides
 		/// </summary>
 		internal const string SapChest = "Cookhouse:7";
 		internal const string MushroomChest = "Cookhouse:8";
@@ -573,7 +573,7 @@ namespace VikingVillages
 					N(QuestLoot.JotunPuffs, AshlandsSupplies.JotunPuffsKept)
 				}
 			},
-			{ FarmingChest, new[] { S("OnionSeeds", 6), S(CityVines.Seeds, 4), N(VillageLife.CultivatorPrefab, CityTools.AshlandsTools), N(VillageLife.ScythePrefab, CityTools.AshlandsTools) } },
+			{ FarmingChest, new[] { S("OnionSeeds", 6), S(CityVines.Seeds, 4), N(VillageLife.CultivatorPrefab, CityTools.AshlandsTools), N(VillageLife.ScythePrefab, CityTools.AshlandsTools), N(CityShields.Fuel, CityShields.Kept) } },
 			{ CarapaceChest, All(AshlandsSupplies.AsksvinHide) },
 			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 12) } },
 			{ "Brewery:1", new[] { S("MushroomYellow", 7), S(CityCrafts.CrownIngredient, 1) } }

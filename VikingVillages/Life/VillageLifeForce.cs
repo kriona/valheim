@@ -57,6 +57,7 @@ namespace VikingVillages
 			new ForcedJob { Name = "farm", What = "tend the fields", Find = (VillageLife life) => life.ForcedFarm() },
 			new ForcedJob { Name = "feed", What = "feed the hens", Find = (VillageLife life) => life.ForcedFeed() },
 			new ForcedJob { Name = "feedvalkyrie", What = "feed a hurt, hungry valkyrie", Find = (VillageLife life) => life.ForcedValkyrieFeed() },
+			new ForcedJob { Name = "shield", What = "fuel a shield generator", Find = (VillageLife life) => life.ShieldToFuel() },
 			new ForcedJob { Name = "hive", What = "build a beehive", Find = (VillageLife life) => life.FindHiveWork() },
 			new ForcedJob { Name = "teach", What = "teach a forsaken power", Find = (VillageLife life) => life.FindTeachWork() },
 			new ForcedJob { Name = "talk", What = "talk with another viking", Find = (VillageLife life) => life.ForcedTalk() },

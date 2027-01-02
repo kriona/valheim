@@ -2683,6 +2683,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds an Ashlands city's raid on a charred fortress for the charred bones its shield generators burn (see
+		/// CityShields.ToRaidFor) - unless a raid on one is already out, whatever it's for, since each brings bones home
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What it has</param>
+		/// <param name="onlyLow">Whether it goes only while it's low on them</param>
+		/// <returns>The quest, or null when it wants none or isn't an Ashlands city</returns>
+		private static Choice ShieldFuelChoice(Village village, ResourceBook book, VillageHoldings holdings, bool onlyLow)
+		{
+			CityLedger ledger = ((village.IsCity() && CityKind.BaseOf(village.Zdo) == CityKind.Ashlands) ? CityLedger.Of(village) : null);
+			if (ledger == null || ReadAll(village).Exists((QuestRecord record) => record.Kind == QuestKind.RaidCharredFortresses))
+			{
+				return(null);
+			}
+			int held = HarborSupplies.Held(ledger, CityShields.Fuel);
+			int wanted = CityShields.ToRaidFor(held, out bool low);
+			Choice choice = ((wanted > 0 && (low || !onlyLow)) ? Possible(book, holdings, QuestKind.RaidCharredFortresses, CityShields.Fuel, wanted) : null);
+			if (choice != null)
+			{
+				choice.PastComing = true;
+				choice.Why = "with " + held + " held of the " + CityShields.Kept + " it keeps" + (low ? ", and low on them" : "");
+			}
+			return(choice);
+		}
+
+		/// <summary>
 		/// Checks whether a village has neither a torch nor a circlet for a quest that goes underground
 		/// </summary>
 		/// <param name="rule">The quest's rule</param>
@@ -2762,8 +2789,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a city has a quest for its Adventurers that it puts ahead of its goal (see Choose) - buying the
 		/// spice, barley or harbor's supplies it's short of, going for the coins it keeps for spice, a celebration's
-		/// fireworks, what keeping warm takes, or the royal jelly or blood clots a harbor is low on - whether or not it can
-		/// spare the vikings for it now
+		/// fireworks, what keeping warm takes, the royal jelly or blood clots a harbor is low on, or the charred bones an
+		/// Ashlands city is - whether or not it can spare the vikings for it now
 		/// </summary>
 		/// <param name="village">The city, run by this client</param>
 		/// <returns>True when it has</returns>
@@ -2775,7 +2802,7 @@ namespace VikingVillages
 				return(false);
 			}
 			VillageHoldings holdings = VillageLife.HoldingsOf(village);
-			if (TakesAdventurers(SpiceChoice(village, book, holdings, false)) || (CoinsRested(village) && TakesAdventurers(SpiceCoinsChoice(village, book, holdings, false))) || TakesAdventurers(BarleyChoice(village, book, holdings)) || TakesAdventurers(SuppliesChoice(village, book, holdings)) || TakesAdventurers(BaitChoice(village, book, holdings)) || TakesAdventurers(FireworksChoice(village, book, holdings)) || TakesAdventurers(MineChoice(village, book, holdings, true)))
+			if (TakesAdventurers(SpiceChoice(village, book, holdings, false)) || (CoinsRested(village) && TakesAdventurers(SpiceCoinsChoice(village, book, holdings, false))) || TakesAdventurers(BarleyChoice(village, book, holdings)) || TakesAdventurers(SuppliesChoice(village, book, holdings)) || TakesAdventurers(BaitChoice(village, book, holdings)) || TakesAdventurers(FireworksChoice(village, book, holdings)) || TakesAdventurers(MineChoice(village, book, holdings, true)) || TakesAdventurers(ShieldFuelChoice(village, book, holdings, true)))
 			{
 				return(true);
 			}
@@ -2890,11 +2917,12 @@ namespace VikingVillages
 				{
 					return(lowWood);
 				}
-				// A harbor nearly out of royal jelly or blood clots raids a mine for them (see HarborMines)
-				Choice lowMine = Spared(village, MineChoice(village, book, holdings, true));
-				if (lowMine != null)
+				// A harbor nearly out of royal jelly or blood clots raids a mine for them (see HarborMines), and an Ashlands
+				// city nearly out of charred bones a fortress (see CityShields)
+				Choice lowRaid = Spared(village, MineChoice(village, book, holdings, true)) ?? Spared(village, ShieldFuelChoice(village, book, holdings, true));
+				if (lowRaid != null)
 				{
-					return(lowMine);
+					return(lowRaid);
 				}
 			}
 			// Low on wood, a village goes chopping trees ahead of its goal - a city goes by its ledger above
@@ -2967,10 +2995,10 @@ namespace VikingVillages
 				{
 					return(crafts);
 				}
-				Choice mine = Spared(village, MineChoice(village, book, holdings, false));
-				if (mine != null)
+				Choice raid = Spared(village, MineChoice(village, book, holdings, false)) ?? Spared(village, ShieldFuelChoice(village, book, holdings, false));
+				if (raid != null)
 				{
-					return(mine);
+					return(raid);
 				}
 			}
 			Choice hoops = Spared(village, HoopsChoice(village, book, holdings));

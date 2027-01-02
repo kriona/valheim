@@ -37,6 +37,8 @@ namespace VikingVillages.Tests
 		[InlineData("Smith", "RefineryGate", false)]
 		[InlineData("MaintenanceWorker", "FeedValkyrie", true)]
 		[InlineData("Watch", "FeedValkyrie", false)]
+		[InlineData("MaintenanceWorker", "FuelShield", true)]
+		[InlineData("Farmer", "FuelShield", false)]
 		[InlineData("Woodcutter", "Trees", false)]
 		[InlineData("MaintenanceWorker", "Flour", true)]
 		[InlineData("MaintenanceWorker", "Mill", false)]

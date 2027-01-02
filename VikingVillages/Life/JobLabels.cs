@@ -35,6 +35,7 @@ namespace VikingVillages
 			{ "FeastServeJob", "set out feasts" },
 			{ "FeedJob", "feed hens" },
 			{ "ValkyrieFeedJob", "feed valkyrie" },
+			{ "ShieldFuelJob", "fuel shield generator" },
 			{ "OvenFuelJob", "fuel oven" },
 			{ "ForageJob", "forage" },
 			{ "HoneyJob", "take honey" },

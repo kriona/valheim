@@ -97,6 +97,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Build back a lost boat](#build-back-a-lost-boat) | Day 19, after the cart | Build back a boat of the village's that was lost on a quest | First - in a city, only its Maintenance Worker |
 | [Build more chests](#build-more-chests) | Day 20 | Build a chest when the chests run low on room | First |
 | [Feed a valkyrie](#feed-a-valkyrie) | In a harbor, ahead of rebuilding | Give a hurt, hungry valkyrie something to eat | Only a harbor's Maintenance Worker |
+| [Fuel a shield generator](#fuel-a-shield-generator) | In a city, after feeding a valkyrie | Keep a city's shield generators full of charred bones | Only a city's Maintenance Worker |
 | [Rebuild the village](#rebuild-the-village) | Day 21 - a pen's fence ahead of putting away loot | Build back destroyed pieces | First |
 | [Stack the fire](#stack-the-fire) | Day 22 | Put wood on the fire | First |
 | [Fuel the lights](#fuel-the-lights) | Day 23 | Put resin in the village's torches as they burn down | First - in a city, only its Maintenance Worker |
@@ -989,6 +990,14 @@ A harbor's Maintenance Worker feeds one of its valkyries who is hurt, hungry and
 - Hurt is below 75% health, or still resting after she withdrew from a fight
 - They look every 20 seconds in their work time, and wait until she has landed
 - They take one hare meat from a chest, or a raw fish with no hare meat, and put it in her inventory. From the deck, they can reach her up on her perch
+
+### Fuel a Shield Generator
+
+A city's Maintenance Worker keeps its shield generators full of charred bones, since a dome shrinks as its fuel runs down - from 30 meters to 10. An Ashlands city's onions grow under it (see [ASHLANDS_CITIES.md](ASHLANDS_CITIES.md)). No Ashlands cities are placed yet.
+
+- They look every 20 seconds in their work time, and go as soon as a generator has room for a bone, the emptiest first
+- They bring as many bones from the chests as it takes, 10 for an empty one, and put them in one at a time
+- The city keeps 100 bones, and its Adventurers storm [charred fortresses](QUESTS.md#charred-fortresses) for more
 
 ### Rebuild the Village
 

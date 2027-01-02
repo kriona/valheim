@@ -107,13 +107,13 @@ A [city](CITIES.md#quests) picks the first of these that it can go on, then look
 | 6 | [Keep warm](PLAINS_CITIES.md#keeping-warm), with what the Weaver's lox capes take | Fewer lox capes than Adventurers, less those away in the cold wearing one | Hunters for the pelts, or whoever the quest goes with |
 | 7 | [Hunt and forage](#hunting-and-foraging-for-a-city) | Its chests are short of meat or plants | Hunters or Foragers |
 | 8 | [Chop trees](#a-citys-wood) while wood is low | Under 550 wood | Woodcutters |
-| 9 | [Raid infested mines](#infested-mines) for royal jelly or blood clots while low | A harbor with under 78 royal jelly or 12 blood clots | Adventurers |
+| 9 | [Raid infested mines](#infested-mines) for royal jelly or blood clots, or a [charred fortress](#charred-fortresses) for charred bones, while low | A harbor with under 78 royal jelly or 12 blood clots, or an Ashlands city with under 30 charred bones | Adventurers |
 | 10 | The next step of its goal, as for [a village](#a-villages-order) (5) | That step is a quest | Mostly Adventurers |
 | 11 | Forage for wood | No axe, and too little wood for a stone axe | Foragers |
 | 12 | Mine stone | Out of stone, as for a village (7) | Adventurers |
 | 13 | Get resin, as for a village (8) | Lights to fuel and no resin | Adventurers or Woodcutters, whichever bring home more |
 | 14 | What the Midsummer Crowns, Celebratory Caps, Horn of Celebration, Tankards and the bases of the [meads its Brewer makes](JOBS.md#brew) take, in that order | Its Weaver, Tavernkeepers or Brewer are short of them | Whoever the quest goes with |
-| 15 | [Raid infested mines](#infested-mines) for more royal jelly or blood clots | A harbor with 148 royal jelly or 28 blood clots at most | Adventurers |
+| 15 | [Raid infested mines](#infested-mines) for more royal jelly or blood clots, or a [charred fortress](#charred-fortresses) for more charred bones | A harbor with 148 royal jelly or 28 blood clots at most, or an Ashlands city with 76 charred bones at most | Adventurers |
 | 16 | Buy barrel hoops, or go for the coins for them, as for a village (9) | Barrels are destroyed | The Merchant and an Adventurer, or Adventurers for coins |
 | 17 | Sell treasure, all but 10 each of the rubies, amber, amber pearls and silver necklaces | The Shop's two treasure chests have no empty slot, and its three coin chests aren't full (71,928 coins) | The Merchant and an Adventurer |
 | 18 | [Sell its excess](#selling-a-citys-excess) | It has some, no wandering trader is in town, and the coin chests aren't full. Once a day at most | The Merchant and an Adventurer |
