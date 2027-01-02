@@ -28,6 +28,7 @@ namespace KrionaDevTools
 			Log = Logger;
 			VikingMod.Init(PluginGuid, PluginName, PluginVersion, Logger);
 			AllowedCharacters.Bind(Config);
+			BuildSmoke.Bind(Config);
 			MapTeleportPatch.CloseMap = Config.Bind("Map", "CloseMapAfterTeleport", true, "Close the map after Ctrl + middle-click on it teleports you");
 			PlanBuildReload.Enabled = Config.Bind("PlanBuild", PlanBuildReload.SettingName, true, "With PlanBuild installed, keeps its blueprints in step with the files in its search directory while the game runs - a blueprint file added there is loaded onto the Blueprint Rune, one changed, or whose thumbnail changed, is loaded again and one deleted is removed");
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
