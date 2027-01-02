@@ -28,9 +28,9 @@ The plan for the cities of the Ashlands, where Vikings and Dvergr live together 
 Reinforced grausten is the game's `Ashlands_Wall_2x2`, with its edges, corners and tops.
 
 - **Only siege weapons hurt it,** like battering rams. Each has 1,500 health, and no pickaxe is good enough to damage it
-- **Vikings can repair it** (decided), though players can't. The game doesn't count it as a building piece, so the Vikings need their own rule for it
-- **Vikings build back a destroyed one** (decided), by the same rule. It costs 6 grausten, as a grausten wall of the same size does, since the game gives it no price
-- **In blueprints:** Searica's mod places it and PlanBuild saves it, with some bugs. `VillageBlueprints` turns down anything that isn't a building piece, so it has to let these through for players without Searica's mod
+- **Vikings repair it** (built), though players can't. The game doesn't count it as a building piece, so the Vikings have their own rule for it (`ReinforcedGrausten`)
+- **Vikings build back a destroyed one** (built), for 6 grausten, as a grausten wall of the same size costs, since the game gives it no price. The city starts with 200 grausten and buys more from Ashlands traders
+- **In blueprints** (built): Searica's mod places it and PlanBuild saves it, with some bugs. The city's are built for players without Searica's mod too
 - **The layout** finds a city's walls, gates and stairs by their `stone_wall_4x2`, so it has to learn these 2 meter pieces
 
 ## What Can Grow There
@@ -167,7 +167,7 @@ In the order to build it:
 7. **Traders** (built, coming by the road for now): see [EVENTS.md](EVENTS.md#in-a-city-1) for when they come, [TRADER.md](TRADER.md#in-a-city) for what they bring and [JOBS.md](JOBS.md#trade-with-the-trader) for what the Merchants buy and sell
 8. **Traders on valkyries,** taking turns at the [landing spot](#the-landing-spot) and flying out again. Travelers from the Mistlands already fly in and have their valkyries roost on roofs, and a harbor's valkyries already take turns at theirs
 9. **Fueling the shield generators** (built): see [Fuel a Shield Generator](JOBS.md#fuel-a-shield-generator) in JOBS.md
-10. **Reinforced grausten:** taking it in blueprints, reading walls made of it, and Vikings repairing it and building it back (see [The Walls](#the-walls))
+10. **Reinforced grausten** (built, but for the layout reading walls made of it, which needs your blueprints): see [The Walls](#the-walls)
 11. **Placing the city:** a search for sites, its layout, names and colors, and a portal hub with 2 portals. It needs your blueprints
 12. **Dialog** for life in the Ashlands (see [Dialog](#dialog))
 

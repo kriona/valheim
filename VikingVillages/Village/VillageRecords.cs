@@ -315,7 +315,8 @@ namespace VikingVillages
 					continue;
 				}
 				Vector3 position = zdo.GetPosition();
-				if (!village.OwnsPiece(position) || !InReach(origin, position))
+				// A charred fortress beside the village is the world's own
+				if (!village.OwnsPiece(position) || !InReach(origin, position) || (ReinforcedGrausten.Is(zdo.GetPrefab()) && !ReinforcedGrausten.IsBuilt(zdo)))
 				{
 					continue;
 				}
@@ -1393,11 +1394,7 @@ namespace VikingVillages
 			{
 				wear.OnPlaced();
 			}
-			Piece piece = instance.GetComponent<Piece>();
-			if (piece != null)
-			{
-				piece.m_placeEffect.Create(instance.transform.position, record.Rotation, instance.transform);
-			}
+			ReinforcedGrausten.PlaceEffect(instance)?.Create(instance.transform.position, record.Rotation, instance.transform);
 			if (!VillagePortals.Restore(instance, village) && !CityGates.Restore(instance, village) && !CityChests.Restore(instance, village) && !CityHub.Restore(instance, village) && !CityPlayerHouse.RestorePortal(instance, village))
 			{
 				VillageSigns.Restore(instance, village, record.Position);
@@ -1537,7 +1534,7 @@ namespace VikingVillages
 		/// Lists the loaded building pieces in and around a village that are below full health, whoever built them - its
 		/// houses, fences and pens, its fire, and what players have built there (see Village.OwnsPiece, which keeps a
 		/// city's to the ground it built on), and those the mod built near it, like a city's dock - leaving out the
-		/// world's own props with no Piece, like a fuling camp's lox ribs (see WoodCost), those inside an active ward and
+		/// world's own props, like a fuling camp's lox ribs (see IsBuilding), those inside an active ward and
 		/// those the rain is still wearing down (see RainWorn). The list is worked out once every DamagedInterval seconds
 		/// for each village and shared by its vikings, each getting a copy of its own without the pieces destroyed or
 		/// repaired since
@@ -1641,9 +1638,7 @@ namespace VikingVillages
 			{
 				wornLeft--;
 				WearNTear wear = loaded[wornLeft];
-				// Something that wears with no Piece, like a fuling camp's lox ribs, is the world's own, never a building
-				// piece (see WoodCost)
-				if (wear != null && wear.m_piece != null && BelowFull(wear))
+				if (wear != null && BelowFull(wear) && IsBuilding(wear))
 				{
 					wornSoFar.Add(wear);
 				}
@@ -1657,6 +1652,19 @@ namespace VikingVillages
 			wornSoFar.Clear();
 			wornFound = wornLookStarted;
 			wornLeft = -1;
+		}
+
+		/// <summary>
+		/// Checks whether something that wears is a building piece the vikings repair - one with a Piece, or reinforced
+		/// grausten someone built (see ReinforcedGrausten.IsBuilt). Anything else, like a fuling camp's lox ribs or a
+		/// charred fortress's walls, is the world's own
+		/// </summary>
+		/// <param name="wear">What wears, with a valid ZDO</param>
+		/// <returns>True when it is</returns>
+		private static bool IsBuilding(WearNTear wear)
+		{
+			ZDO zdo = wear.m_nview.GetZDO();
+			return(ReinforcedGrausten.Is(zdo.GetPrefab()) ? ReinforcedGrausten.IsBuilt(zdo) : (wear.m_piece != null));
 		}
 
 		/// <summary>
@@ -1913,7 +1921,8 @@ namespace VikingVillages
 		/// it moves - a village's are kept track of on their own (see VillageCarts and VillageShoreBoat) - and nor is
 		/// something that wears with no Piece to build it from, like a fuling camp's lox ribs, which the world puts there
 		/// and no one can build. The game's props that Dvergr Build Pieces builds, like its large beams, have no Piece in
-		/// the game, but are building pieces once they're marked with a skin
+		/// the game, but are building pieces once they're marked with a skin, and reinforced grausten is always one, for the
+		/// walls of an Ashlands city (see ReinforcedGrausten)
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
 		/// <param name="skin">The Dvergr Build Pieces skin it's built with, or 0 for none</param>
@@ -1926,7 +1935,7 @@ namespace VikingVillages
 			}
 			GameObject asset = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(prefab) : null);
 			wood = -1;
-			if (asset != null && (DvergrPiecesLink.CostOf(prefab, skin) != null || (asset.GetComponent<WearNTear>() != null && asset.GetComponent<Piece>() != null && asset.GetComponent<Vagon>() == null && asset.GetComponent<Ship>() == null)))
+			if (asset != null && (ReinforcedGrausten.Is(prefab) || DvergrPiecesLink.CostOf(prefab, skin) != null || (asset.GetComponent<WearNTear>() != null && asset.GetComponent<Piece>() != null && asset.GetComponent<Vagon>() == null && asset.GetComponent<Ship>() == null)))
 			{
 				wood = PieceCosts.WoodOf(prefab, skin);
 			}

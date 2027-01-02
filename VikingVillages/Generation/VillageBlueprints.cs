@@ -893,8 +893,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the prefab of each of a design's pieces, leaving out those the game doesn't have or that aren't
-		/// building pieces, works out which way its doors face and which side its beehives are on, and notes its fires,
-		/// whether each stands on a floor, its crafting stations and their upgrades
+		/// building pieces or reinforced grausten (see ReinforcedGrausten), works out which way its doors face and which
+		/// side its beehives are on, and notes its fires, whether each stands on a floor, its crafting stations and their
+		/// upgrades
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="village">Whether it's a village design, which isn't used without a door, a tier and a biome's
@@ -916,7 +917,7 @@ namespace VikingVillages
 					unknown[part.Prefab] = (unknown.TryGetValue(part.Prefab, out int count) ? count : 0) + 1;
 					continue;
 				}
-				if (prefab.GetComponent<Piece>() == null)
+				if (prefab.GetComponent<Piece>() == null && !ReinforcedGrausten.Is(part.Prefab))
 				{
 					notPieces[part.Prefab] = (notPieces.TryGetValue(part.Prefab, out int count) ? count : 0) + 1;
 					continue;

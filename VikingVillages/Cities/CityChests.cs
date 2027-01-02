@@ -112,12 +112,21 @@ namespace VikingVillages
 		/// <summary>
 		/// The chests only the buildings past the Plains have, beside those of Roles (see OwnRoles) - the Cookhouse's of sap
 		/// and of mushrooms, the Storage Hall's of a harbor's tools or of an Ashlands city's seeds, farm tools and the
-		/// bones for its shield generators, and the Smithy's of a harbor's carapace or an Ashlands city's asksvin hides
+		/// bones for its shield generators
 		/// </summary>
 		internal const string SapChest = "Cookhouse:7";
 		internal const string MushroomChest = "Cookhouse:8";
 		internal const string ToolChest = "Storage_Hall:12";
 		internal const string FarmingChest = ToolChest;
+
+		/// <summary>
+		/// The Storage Hall's chest of stone, where an Ashlands city keeps the grausten for its walls too
+		/// </summary>
+		internal const string GraustenChest = "Storage_Hall:1";
+
+		/// <summary>
+		/// The Smithy's chest of a harbor's carapace or an Ashlands city's asksvin hides
+		/// </summary>
 		internal const string CarapaceChest = CityHomes.SmithName + ":5";
 
 		/// <summary>
@@ -573,6 +582,7 @@ namespace VikingVillages
 					N(QuestLoot.JotunPuffs, AshlandsSupplies.JotunPuffsKept)
 				}
 			},
+			{ GraustenChest, new[] { S("Stone", 20), N(ReinforcedGrausten.Material, ReinforcedGrausten.MaterialKept) } },
 			{ FarmingChest, new[] { S("OnionSeeds", 6), S(CityVines.Seeds, 4), N(VillageLife.CultivatorPrefab, CityTools.AshlandsTools), N(VillageLife.ScythePrefab, CityTools.AshlandsTools), N(CityShields.Fuel, CityShields.Kept) } },
 			{ CarapaceChest, All(AshlandsSupplies.AsksvinHide) },
 			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 12) } },

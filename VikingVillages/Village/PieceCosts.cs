@@ -27,7 +27,8 @@ namespace VikingVillages
 		private static HashSet<string> materials;
 
 		/// <summary>
-		/// Gets what a prefab takes to build, as a player pays for it
+		/// Gets what a prefab takes to build, as a player pays for it, or for reinforced grausten, which the game gives no
+		/// price, what the vikings pay (see ReinforcedGrausten)
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
 		/// <param name="skin">The Dvergr Build Pieces skin it's built with (see DvergrPiecesLink), or 0 for none</param>
@@ -40,7 +41,7 @@ namespace VikingVillages
 			}
 			GameObject asset = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(prefab) : null);
 			Piece piece = ((asset != null) ? asset.GetComponent<Piece>() : null);
-			cost = Read(DvergrPiecesLink.CostOf(prefab, skin) ?? ((piece != null) ? piece.m_resources : null));
+			cost = (ReinforcedGrausten.Is(prefab) ? new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ReinforcedGrausten.Material, ReinforcedGrausten.Cost) } : Read(DvergrPiecesLink.CostOf(prefab, skin) ?? ((piece != null) ? piece.m_resources : null)));
 			if (asset != null)
 			{
 				costs[(prefab, skin)] = cost;

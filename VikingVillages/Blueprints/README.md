@@ -36,7 +36,7 @@ A Swamp design whose fire stands on the ground, like a cookhouse with its fire i
 ## Seeing What's Made
 
 - PlanBuild's blueprint list (End key) or the Blueprints tab on its Blueprint Rune
-- The `vv_blueprints` console command, which lists the village designs and then the city buildings built into the DLL, each with its biome, folder and tier, pieces, size, doors, beds and chests, and anything wrong with it - unknown prefabs, pieces that aren't building pieces, and for a village design, no door, no tier or no biome's folder (not used), no bed, or a station building with no crafting station
+- The `vv_blueprints` console command, which lists the village designs and then the city buildings built into the DLL, each with its biome, folder and tier, pieces, size, doors, beds and chests, and anything wrong with it - unknown prefabs, pieces that aren't building pieces or reinforced grausten, and for a village design, no door, no tier or no biome's folder (not used), no bed, or a station building with no crafting station
 
 ## Making a Design
 

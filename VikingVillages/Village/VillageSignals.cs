@@ -494,11 +494,7 @@ namespace VikingVillages
 			}
 			else if (kind == RepairEffect)
 			{
-				Piece piece = target.GetComponent<Piece>();
-				if (piece != null)
-				{
-					piece.m_placeEffect.Create(piece.transform.position, piece.transform.rotation, piece.gameObject.transform);
-				}
+				ReinforcedGrausten.PlaceEffect(target)?.Create(target.transform.position, target.transform.rotation, target.transform);
 			}
 			else if (kind == CraftEffect || kind == CraftDoneEffect || kind == GearRepairEffect)
 			{

@@ -166,6 +166,7 @@ An Ashlands city's keep the same as a Plains city's, apart from these (`CityChes
 | Bakery:2 | 10 Ashlands feasts, 20 cooked asksvin tails, 20 Scorching Medleys and 40 fiery spice |
 | Bakery:3 and 6 | Nothing |
 | Bakery:4 | Wood |
+| Storage_Hall:1 | Stone, and 200 grausten to build back its walls, which its Merchants buy from Ashlands traders with under 100 left |
 | Storage_Hall:12 | Onion and vineberry seeds, 3 cultivators and 3 scythes, as the city has no Farmhouse, and 100 charred bones for the shield generators |
 | Brewery:0 | Honey |
 | Brewery:1 | 350 yellow mushrooms and 50 dandelions |

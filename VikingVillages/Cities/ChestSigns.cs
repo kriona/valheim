@@ -67,7 +67,7 @@ namespace VikingVillages
 		{
 			{ "Bakery", new[] { "Cloudberries", "Vineberries", "Feasts", null, "Wood", "Misc", null } },
 			{ "Cookhouse", new[] { "Onions", "Onion Soup", "Pantry", "Raw Asksvin Tails", "Cooked Asksvin Tails", "Wood", "Misc", "Sap", "Mushrooms" } },
-			{ "Storage_Hall", new[] { "Wood", "Stone", "Feathers", "Resin", "Fine Wood", "Core Wood", "Trophies", "Parts", "Extra Resources", "Extra Resources", "Anything Else", "Anything Else", "Farming and Fuel" } },
+			{ "Storage_Hall", new[] { "Wood", "Stone and Grausten", "Feathers", "Resin", "Fine Wood", "Core Wood", "Trophies", "Parts", "Extra Resources", "Extra Resources", "Anything Else", "Anything Else", "Farming and Fuel" } },
 			{ CityHomes.SmithName, new[] { "Ore", "Metal", "Wood", "Hides", "Misc", "Asksvin Hides" } },
 			{ CityDesigns.BarracksName, new[] { "Weapons", "Arrows", "Basic Arrows", "Onion Soup", "Cooked Asksvin Tails", "Cooked Volture Meat", "Meads", "Mixed Food" } }
 		};

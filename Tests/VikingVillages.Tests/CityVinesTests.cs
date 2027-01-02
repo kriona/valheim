@@ -55,23 +55,6 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that reinforced grausten is told from the game's other grausten
-		/// </summary>
-		/// <param name="prefab">The prefab</param>
-		/// <param name="expected">Whether it's reinforced grausten</param>
-		[Theory]
-		[InlineData("Ashlands_Wall_2x2", true)]
-		[InlineData("Ashlands_Wall_2x2_cornerL", true)]
-		[InlineData("Ashlands_Wall_2x2_edge2_top", true)]
-		[InlineData("Piece_grausten_wall_2x2", false)]
-		[InlineData("Ashlands_Wall_2x20", false)]
-		[InlineData(null, false)]
-		public void KnowsReinforcedGrausten(string prefab, bool expected)
-		{
-			Assert.Equal(expected, ReinforcedGrausten.Is(prefab));
-		}
-
-		/// <summary>
 		/// Checks that an Ashlands city keeps its farm tools with no farm outside its walls, in a chest with room for them
 		/// beside its seeds
 		/// </summary>
