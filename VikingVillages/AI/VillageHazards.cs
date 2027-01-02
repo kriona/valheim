@@ -51,8 +51,9 @@ namespace VikingVillages
 		/// <param name="point">The point</param>
 		/// <param name="range">How far from it to look, in meters</param>
 		/// <param name="corpse">The corpse</param>
+		/// <param name="skip">True for a corpse to leave out, or null to leave out none</param>
 		/// <returns>False when there's none that near</returns>
-		public static bool NearestRising(Vector3 point, float range, out Rising corpse)
+		public static bool NearestRising(Vector3 point, float range, out Rising corpse, System.Predicate<Rising> skip = null)
 		{
 			Refresh();
 			corpse = new Rising();
@@ -61,7 +62,7 @@ namespace VikingVillages
 			foreach (Rising candidate in rising)
 			{
 				float distance = Vector3.Distance(candidate.Position, point);
-				if (distance <= nearest)
+				if (distance <= nearest && (skip == null || !skip(candidate)))
 				{
 					corpse = candidate;
 					nearest = distance;

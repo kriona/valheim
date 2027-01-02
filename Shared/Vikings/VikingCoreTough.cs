@@ -102,6 +102,28 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Works out how many vikings like this one it takes to fight a monster of a prefab hand to hand together, before
+		/// one has spawned - by the health and attacks its prefab gives it, at one star
+		/// </summary>
+		/// <param name="prefab">The monster's prefab, or null</param>
+		/// <returns>How many vikings, this one among them - 1 for one with no attacks, like a hen - or 0 when its prefab
+		/// can't tell, as a zombie viking's can't, whose health and weapons are rolled as it spawns</returns>
+		public int FightersNeeded(GameObject prefab)
+		{
+			Character monster = ((prefab != null) ? prefab.GetComponent<Character>() : null);
+			if (monster == null || prefab.name == ZombiePrefabName || GetData() == null)
+			{
+				return(0);
+			}
+			float hit = MonsterThreat.PrefabHit(monster);
+			if (hit <= 0f)
+			{
+				return(1);
+			}
+			return(FightersNeeded(monster.m_health, hit, 0f, humanoid.GetMaxHealth(), BodyArmor(), SwingDamage(monster.m_damageModifiers)));
+		}
+
+		/// <summary>
 		/// Works out how many vikings alike it takes to fight a monster hand to hand together - 1 when it doesn't
 		/// outlast one of them (see Odds), and otherwise the square root of how many times over it does, GroupMargin
 		/// over, rounded up. It's the square root since each viking in a group both adds its swings and takes its share

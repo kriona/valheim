@@ -97,11 +97,7 @@ namespace Kriona.Vikings
 			{
 				return(DefaultReach);
 			}
-			if (!known.TryGetValue(prefab.name, out KeyValuePair<float, float> read))
-			{
-				read = Weigh(Swings(Given(monster), null));
-				known[prefab.name] = read;
-			}
+			KeyValuePair<float, float> read = ReadPrefab(prefab.name, monster);
 			CapsuleCollider collider = prefab.GetComponent<CapsuleCollider>();
 			float radius = 0f;
 			if (collider != null)
@@ -109,6 +105,34 @@ namespace Kriona.Vikings
 				radius = ((monster.IsPlayer() || monster.m_useAltStatusEffectScaling) ? collider.radius : collider.radius * prefab.transform.localScale.magnitude);
 			}
 			return(read.Value + radius);
+		}
+
+		/// <summary>
+		/// Finds the hardest hit of a creature of a prefab before one has spawned, at one star - the most any of the
+		/// attacks its prefab gives it deals
+		/// </summary>
+		/// <param name="monster">The creature on the prefab</param>
+		/// <returns>The damage, or 0 when its prefab gives it no attacks, like a zombie viking's, which are rolled as it
+		/// spawns</returns>
+		public static float PrefabHit(Character monster)
+		{
+			return(ReadPrefab(monster.gameObject.name, monster).Key);
+		}
+
+		/// <summary>
+		/// Reads the attacks a monster's prefab gives it, remembered for each prefab
+		/// </summary>
+		/// <param name="name">The prefab's name</param>
+		/// <param name="monster">The monster, or the one on the prefab</param>
+		/// <returns>Its hardest hit at one star, and its farthest reach hand to hand past its own size</returns>
+		private static KeyValuePair<float, float> ReadPrefab(string name, Character monster)
+		{
+			if (!known.TryGetValue(name, out KeyValuePair<float, float> read))
+			{
+				read = Weigh(Swings(Given(monster), null));
+				known[name] = read;
+			}
+			return(read);
 		}
 
 		/// <summary>
@@ -405,14 +429,7 @@ namespace Kriona.Vikings
 			{
 				return(Weigh(ZombiePunch(monster)));
 			}
-			string name = Utils.GetPrefabName(monster.gameObject);
-			if (known.TryGetValue(name, out KeyValuePair<float, float> found))
-			{
-				return(found);
-			}
-			KeyValuePair<float, float> read = Weigh(Swings(Given(monster), null));
-			known[name] = read;
-			return(read);
+			return(ReadPrefab(Utils.GetPrefabName(monster.gameObject), monster));
 		}
 
 		/// <summary>

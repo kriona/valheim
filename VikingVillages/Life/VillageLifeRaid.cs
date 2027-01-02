@@ -310,10 +310,64 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// LeavesCorpse as a delegate, kept since the viking looks for corpses at every AI update
+		/// </summary>
+		private System.Predicate<VillageHazards.Rising> leavesCorpse;
+
+		/// <summary>
+		/// Checks whether the viking leaves a corpse about to rise alone - one too far outside its village, or one
+		/// enough of its fellows already stand ready by (see StandsReady)
+		/// </summary>
+		/// <remarks>
+		/// Like LeavesToOthers, it only knows of the vikings this client runs
+		/// </remarks>
+		/// <param name="corpse">The corpse</param>
+		/// <returns>True when it does</returns>
+		private bool LeavesCorpse(VillageHazards.Rising corpse)
+		{
+			if (village.DistanceOutside(corpse.Position) > LeashRange)
+			{
+				return(true);
+			}
+			if (waitingFor == corpse.Id || corpse.KillerId == humanoid.GetZDOID())
+			{
+				return(false);
+			}
+			int ready = 0;
+			foreach (VillageLife other in All)
+			{
+				if (other != this && other != null && other.active && other.waitingFor == corpse.Id && other.ai != null && other.ai.m_targetCreature == null && other.humanoid != null && !other.humanoid.IsDead() && other.nview != null && other.nview.IsOwner())
+				{
+					ready++;
+				}
+			}
+			// Weighing the zombie up is the costly part, and too few to leave it to need no weighing
+			if (ready < HelpLeast)
+			{
+				return(false);
+			}
+			return(!StandsReady(ready, ((viking != null) ? viking.FightersNeeded(ZNetScene.instance.GetPrefab(corpse.Prefab)) : 0)));
+		}
+
+		/// <summary>
+		/// Checks whether another viking stands ready by a corpse about to rise - while fewer do than go after one enemy
+		/// together (see HelpWanted), and always by one whose zombie can't be weighed up before it rises, like a fallen
+		/// viking's
+		/// </summary>
+		/// <param name="ready">How many stand ready by it already</param>
+		/// <param name="needed">How many it takes to fight its zombie, or 0 when that can't be told (see
+		/// VikingCore.FightersNeeded)</param>
+		/// <returns>True when it does</returns>
+		internal static bool StandsReady(int ready, int needed)
+		{
+			return(needed <= 0 || ready < HelpWanted(needed));
+		}
+
+		/// <summary>
 		/// Has the viking wait for a corpse near it to rise as a zombie, rather than go about its day, when it has
-		/// nothing to fight and isn't resting - it walks up to the corpse, stands out of reach of what it rises as (see
-		/// RiseStandOff) facing it, running back when it's nearer, and keeps its weapon drawn, saying farewell when it's
-		/// the corpse of one of its village (see SayFarewell)
+		/// nothing to fight, isn't resting and doesn't leave the corpse to others (see LeavesCorpse) - it walks up to the
+		/// corpse, stands out of reach of what it rises as (see RiseStandOff) facing it, running back when it's nearer,
+		/// and keeps its weapon drawn, saying farewell when it's the corpse of one of its village (see SayFarewell)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True while it waits, so its job is put off</returns>
@@ -325,7 +379,11 @@ namespace VikingVillages
 				waitingFor = ZDOID.None;
 				return(false);
 			}
-			if (!VillageHazards.NearestRising(transform.position, WaryRange, out VillageHazards.Rising corpse) || village.DistanceOutside(corpse.Position) > LeashRange)
+			if (leavesCorpse == null)
+			{
+				leavesCorpse = LeavesCorpse;
+			}
+			if (!VillageHazards.NearestRising(transform.position, WaryRange, out VillageHazards.Rising corpse, leavesCorpse))
 			{
 				waitingFor = ZDOID.None;
 				return(false);

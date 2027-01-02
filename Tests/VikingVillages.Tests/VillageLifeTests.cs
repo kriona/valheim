@@ -3296,6 +3296,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a slaughtered boar about to rise draws two vikings, a tougher zombie as many as go after it, and
+		/// one that can't be weighed up everyone
+		/// </summary>
+		/// <param name="ready">How many stand ready by the corpse already</param>
+		/// <param name="needed">How many it takes to fight its zombie, or 0 when that can't be told</param>
+		/// <param name="expected">Whether another stands ready by it</param>
+		[Theory]
+		[InlineData(0, 1, true)]
+		[InlineData(1, 1, true)]
+		[InlineData(2, 1, false)]
+		[InlineData(4, 4, true)]
+		[InlineData(5, 4, false)]
+		[InlineData(12, 0, true)]
+		public void SendsEnoughToACorpseAboutToRise(int ready, int needed, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.StandsReady(ready, needed));
+		}
+
+		/// <summary>
 		/// Checks what's counted as having a shopkeeper mind its shop from outside it - giving up on the way, a spot
 		/// picked outdoors, or standing off the height of an indoor spot, short of it or at it
 		/// </summary>
