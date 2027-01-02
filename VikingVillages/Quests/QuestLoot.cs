@@ -777,6 +777,45 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how often an Ashlands city's hunt for meat takes each prey, by the meat the city is short of (see
+		/// KillsToFill)
+		/// </summary>
+		/// <param name="village">The village or city</param>
+		/// <param name="prey">The prey it hunts, by prefab name</param>
+		/// <returns>Each one's weight, in the order of the prey, or null for any other village or city, or one short of no
+		/// meat these drop</returns>
+		private static List<float> CityHuntWeights(Village village, List<string> prey)
+		{
+			if (!village.IsCity() || CityKind.BaseOf(village.Zdo) != CityKind.Ashlands)
+			{
+				return(null);
+			}
+			return(KillsToFill(prey.ConvertAll(TableOf), CityNeeds.HuntedShort(CityLedger.Of(village))));
+		}
+
+		/// <summary>
+		/// Works out how many of each prey it takes on average to fill what a city is short of, so a hunt that takes each
+		/// that often fills all of it at about the same time
+		/// </summary>
+		/// <param name="tables">What each prey drops</param>
+		/// <param name="lacking">How much of each meat the city is short of, by prefab name</param>
+		/// <returns>How many of each, in the order of the tables, or null when none of them drop anything it's short of</returns>
+		internal static List<float> KillsToFill(List<LootTable> tables, Dictionary<string, int> lacking)
+		{
+			List<float> kills = tables.ConvertAll((LootTable table) =>
+			{
+				float most = 0f;
+				foreach (KeyValuePair<string, int> meat in lacking)
+				{
+					float each = QuestYield.AverageOf(table, meat.Key);
+					most = ((each > 0f) ? System.Math.Max(most, meat.Value / each) : most);
+				}
+				return(most);
+			});
+			return(kills.Exists((float count) => count > 0f) ? kills : null);
+		}
+
+		/// <summary>
 		/// Picks one of several at random by their weights, or evenly when they have none
 		/// </summary>
 		/// <param name="weights">Each one's weight, or null for even</param>
@@ -878,8 +917,9 @@ namespace VikingVillages
 				if (record.Kind == QuestKind.Hunt)
 				{
 					List<string> prey = Hunted(biome, record.Item);
-					// Hunting for food, the prey that drop more meat are taken more often
-					List<float> weights = ((record.Item.Length == 0) ? prey.ConvertAll((string kind) => FoodOf(TableOf(kind), IsFood)) : null);
+					// Hunting for food, the prey that drop more meat are taken more often, or for an Ashlands city, those
+					// whose meat it's shorter of
+					List<float> weights = ((record.Item.Length == 0) ? (CityHuntWeights(village, prey) ?? prey.ConvertAll((string kind) => FoodOf(TableOf(kind), IsFood))) : null);
 					taken = RollHunts(prey, weights, biome, members, skill, spaces, most, rng, rolled, out int[] spent);
 					for (int i = 0; i < taken.Length; i++)
 					{

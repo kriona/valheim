@@ -284,6 +284,39 @@ namespace VikingVillages.Tests
 			return(item.EndsWith("Meat"));
 		}
 
+		/// <summary>
+		/// Checks that an Ashlands city's hunt takes each prey as often as it takes to fill what the city is short of its
+		/// meat, and goes by the food they drop when it's short of none of it
+		/// </summary>
+		/// <param name="tails">The asksvin tails the city is short of</param>
+		/// <param name="volture">The volture meat it's short of</param>
+		/// <param name="asksvins">How often asksvin are taken, or -1 to go by their food</param>
+		/// <param name="voltures">How often voltures are taken</param>
+		[Theory]
+		[InlineData(59, 30, 23.6f, 30f)]
+		[InlineData(100, 0, 40f, 0f)]
+		[InlineData(0, 20, 0f, 20f)]
+		[InlineData(0, 0, -1f, -1f)]
+		public void AnAshlandsHuntTakesWhatTheCityIsShortOf(int tails, int volture, float asksvins, float voltures)
+		{
+			LootTable asksvin = new LootTable { Drops = new List<LootDrop> { new LootDrop { Item = CityFood.AsksvinTail, Min = 2, Max = 3 }, new LootDrop { Item = AshlandsSupplies.AsksvinHide, Min = 2, Max = 3 } } };
+			LootTable bird = new LootTable { Drops = new List<LootDrop> { new LootDrop { Item = CityFood.VoltureMeat, Min = 1, Max = 1 } } };
+			CityLedger ledger = new CityLedger { Diet = CityFood.Diet.AshlandsFeast };
+			ledger.Kept[CityFood.AsksvinTail] = 480;
+			ledger.Kept[CityFood.VoltureMeat] = 260;
+			ledger.Stored[CityFood.AsksvinTail] = 470 - tails;
+			ledger.OnTheWay[CityFood.AsksvinTail] = 10;
+			ledger.Stored[CityFood.VoltureMeat] = 260 - volture;
+			List<float> weights = QuestLoot.KillsToFill(new List<LootTable> { asksvin, bird }, CityNeeds.HuntedShort(ledger));
+			if (asksvins < 0f)
+			{
+				Assert.Null(weights);
+				return;
+			}
+			Assert.Equal(asksvins, weights[0], 3);
+			Assert.Equal(voltures, weights[1], 3);
+		}
+
 		[Fact]
 		public void FoodIsWhatAKillDropsToEatOnAverage()
 		{

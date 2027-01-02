@@ -102,8 +102,7 @@ Each mage also takes about 11 sap, 7.3 fiddleheads, 4 vineberries, 3.3 magecaps 
 ## Who Does the Work
 
 - **6 Hunters:** the meat takes about 54 prey a day, and a harbor's Hunters bring down about 60
-  - Today's mix of prey would bring about 88 tails and 25 volture meat, 5 volture meat short, so hunts should lean toward voltures
-  - Only archers hunt voltures
+  - Hunts lean toward the prey whose meat the city is shorter of, since a village's mix would bring about 88 tails and 25 volture meat, 5 volture meat short
 - **2 Farmers**, a Viking and a Dvergr, who work inside the walls
   - **Onions:** a 15 by 15 meter field of 225 plants under the dome gives about 76 a day past those replanted, at the rate of a Plains city's fields
   - **Vineberries:** about 50 spots bearing berries, at 3 from each every 200 minutes. The vines can climb the inside of the city's walls, so they take no room from its buildings
@@ -162,7 +161,7 @@ In the order to build it:
 2. **Diets and cooking** (built): see [An Ashlands City's Food](CITYFOOD.md#an-ashlands-citys-food) in CITYFOOD.md
 3. **Crops inside the walls:** onions under the dome, which `Crops.GrowsOn` takes no account of, and vines, which only villages plant today
 4. **Foraging** for fiddleheads and smoke puffs (built): see [Hunting and Foraging for a City](QUESTS.md#hunting-and-foraging-for-a-city) in QUESTS.md
-5. **Hunts** for asksvin tails and volture meat, each by how short it is
+5. **Hunts** for asksvin tails and volture meat, each by how short it is (built): see [Hunting and Foraging for a City](QUESTS.md#hunting-and-foraging-for-a-city) in QUESTS.md
 6. **Fiery spice** (built): see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md
 7. **Traders:** Mistlands traders every 2 days with the stock above, who only bring one stack of sap and only buy magecaps today, and the Merchants' buying and selling
 8. **Traders on valkyries,** taking turns at the [landing spot](#the-landing-spot) and flying out again. Travelers from the Mistlands already fly in and have their valkyries roost on roofs, and a harbor's valkyries already take turns at theirs

@@ -116,6 +116,10 @@ namespace VikingVillages
 			ledger.Kept[SapExtractors.Sap] = CityNeeds.KeptLimit(chests, SapExtractors.Sap);
 			ledger.Kept[CityFood.DeerMeat] = CityFood.DeerMeatWanted(ledger.Diet, CityNeeds.KeptLimit(chests, CityFood.DeerMeat), dietPCs);
 			ledger.LoxMeatShort = CityFood.LoxMeatShort(chests, CityKind.BaseOf(village));
+			foreach (KeyValuePair<string, string> meat in CityFood.Hunted(CityKind.BaseOf(village)))
+			{
+				ledger.Kept[meat.Key] = CityNeeds.KeptLimit(chests, meat.Key);
+			}
 			CountOrderNeeds(village, chests, ledger);
 			if (ledger.Room.TryGetValue(CityFood.CookedDeerMeat, out int deerRoom))
 			{

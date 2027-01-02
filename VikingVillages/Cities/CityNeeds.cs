@@ -200,6 +200,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how much a city is short of each meat its hunts for no meat by name bring home (see CityFood.Hunted),
+		/// what its quests are bringing home included
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>How much of each it's short of, by prefab name, none when it's short of none</returns>
+		internal static Dictionary<string, int> HuntedShort(CityLedger ledger)
+		{
+			Dictionary<string, int> lacking = new Dictionary<string, int>();
+			if (ledger == null)
+			{
+				return(lacking);
+			}
+			foreach (KeyValuePair<string, string> meat in CityFood.Hunted(CityFood.CityOf(ledger.Diet)))
+			{
+				int missing = CityLedger.Get(ledger.Kept, meat.Key) - ledger.Usable(meat.Key) - CityLedger.Get(ledger.OnTheWay, meat.Key);
+				if (missing > 0)
+				{
+					lacking[meat.Key] = missing;
+				}
+			}
+			return(lacking);
+		}
+
+		/// <summary>
 		/// Works out how much deer meat a city's Hunters go on a hunt for - how much less it has than they keep it stocked
 		/// with (see CityFood.DeerMeatWanted), what its quests are bringing home included (see DeerMeatHeld)
 		/// </summary>
