@@ -136,7 +136,7 @@ namespace VikingVillages
 		/// <param name="fallback">The number when it isn't given</param>
 		/// <param name="value">Set to the number</param>
 		/// <returns>False when what's given isn't a number</returns>
-		private static bool Number(Terminal.ConsoleEventArgs args, int index, float fallback, out float value)
+		internal static bool Number(Terminal.ConsoleEventArgs args, int index, float fallback, out float value)
 		{
 			value = fallback;
 			return(args.Length <= index || float.TryParse(args[index], NumberStyles.Float, CultureInfo.InvariantCulture, out value));
@@ -290,7 +290,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="spot">The spot, seen from above</param>
 		/// <returns>The words</returns>
-		private static string Where(Vector2 spot)
+		internal static string Where(Vector2 spot)
 		{
 			return(Mathf.RoundToInt(spot.x) + " " + Mathf.RoundToInt(spot.y));
 		}

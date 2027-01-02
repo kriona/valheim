@@ -33,6 +33,17 @@ Reinforced grausten is the game's `Ashlands_Wall_2x2`, with its edges, corners a
 - **In blueprints** (built): Searica's mod places it and PlanBuild saves it, with some bugs. The city's are built for players without Searica's mod too
 - **The layout** finds a city's walls, gates and stairs by their `stone_wall_4x2`, so it has to learn these 2 meter pieces
 
+## The Site
+
+`vv_scanashlands` finds the sites in a world and lists the 10 best. A site needs:
+
+- All of its ground in the Ashlands and at least a meter above the water. The city is taken as 80 meters from its plaza to its edge until the blueprints say otherwise
+- To be clear of charred fortresses, tombs and the other places every city keeps clear of
+
+**The city has to clear the lava under it.** In 24 made-up worlds, a typical site had lava over a quarter of its ground. Sites with no lava at all were rare, and the first 12 worlds had room for 3 cities on them at most. Leveling and painting the ground leaves lava burning, so the city needs its own way to take it away. That isn't built.
+
+**Sites with less lava come first.** A good site has lava over 20% at most, and the ground around it within 12 meters of the city's height. Most of those worlds had room for 4 to 7 cities on good sites, 1,500 meters apart. That was before keeping clear of the charred fortresses, so run the command in a few real worlds too.
+
 ## What Can Grow There
 
 | Crop | In the Ashlands |
@@ -168,7 +179,9 @@ In the order to build it:
 8. **Traders on valkyries,** taking turns at the [landing spot](#the-landing-spot) and flying out again. Travelers from the Mistlands already fly in and have their valkyries roost on roofs, and a harbor's valkyries already take turns at theirs
 9. **Fueling the shield generators** (built): see [Fuel a Shield Generator](JOBS.md#fuel-a-shield-generator) in JOBS.md
 10. **Reinforced grausten** (built, but for the layout reading walls made of it, which needs your blueprints): see [The Walls](#the-walls)
-11. **Placing the city:** a search for sites, its layout, names and colors, and a portal hub with 2 portals. It needs your blueprints
+11. **Placing the city:** its layout, clearing the lava under it, and a portal hub with 2 portals. It needs your blueprints
+    - The search for [sites](#the-site) is built
+    - Its names and colors are built. Its names are those kept for the Ashlands, ending in -borg or -berg. Its color is picked as a [harbor's](MISTLANDS_CITIES.md#colors) is, going only by the other Ashlands cities
 12. **Dialog** for life in the Ashlands (see [Dialog](#dialog))
 
 Steps 2 to 7 can be built and unit tested before there are any blueprints.

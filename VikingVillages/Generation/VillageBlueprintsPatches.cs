@@ -26,6 +26,7 @@ namespace VikingVillages
 			CitySpawnCommand.Register();
 			CitySiteScan.Register();
 			HarborSiteScan.Register();
+			AshlandsSiteScan.Register();
 			HarborTryCommand.Register();
 			CityOrdersCommand.Register();
 			TestLogCommand.Register();
