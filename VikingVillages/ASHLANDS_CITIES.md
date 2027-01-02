@@ -182,15 +182,13 @@ In the order to build it:
 11. **Placing the city:** its layout, clearing the lava under it, and a portal hub with 2 portals. It needs your blueprints
     - The search for [sites](#the-site) is built
     - Its names and colors are built. Its names are those kept for the Ashlands, ending in -borg or -berg. Its color is picked as a [harbor's](MISTLANDS_CITIES.md#colors) is, going only by the other Ashlands cities
-12. **Dialog** for life in the Ashlands (see [Dialog](#dialog))
+12. **Dialog** for life in the Ashlands (built): see [Dialog](#dialog)
 
-Steps 2 to 7 can be built and unit tested before there are any blueprints.
+What's left all waits for your blueprints: step 8, the layout's parts of steps 3 and 10, and step 11.
 
 ## Dialog
 
-Ideas for lines, to go in [DIALOG.md](DIALOG.md) as they're built:
-
-- **The bonfire:** "Not sure why we need a bonfire. It's hot enough here already."
+Built, and said once the cities are placed. The city's Vikings talk about their work and about living in the heat (see [In an Ashlands City](DIALOG.md#in-an-ashlands-city) in DIALOG.md). Its Dvergr have no lines about the city yet, as a harbor's do.
 
 ## Why Not the Others
 

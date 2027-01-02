@@ -567,9 +567,10 @@ namespace VikingVillages
 		/// other side of its village's portal (see VillagePortalSpeech), a city's Player House for sale, from its Jarl
 		/// (see CityPlayerHouse), a city viking's spouse who died (see CitySpouseSpeech), being its city's Jarl or married
 		/// to them (see JarlSpeech), its living spouse while they aren't there (see CitySpouseSpeech), how well its city's
-		/// Jarl does (see JarlSpeech), its work in its city (see CityWorkSpeech), one of its village who died
-		/// that it knew (see FallenSpeech), being old friends or how the player is doing (see VikingFriendSpeech), the one of
-		/// Frozen's folk it's named after (see VikingFrozenSpeech), or a runestone of the biome it stands in or of someone with its name (see VikingLoreSpeech)
+		/// Jarl does (see JarlSpeech), its work in its city (see CityWorkSpeech), living in an
+		/// Ashlands city (see AshlandsCitySpeech), one of its village who died that it knew (see FallenSpeech), being old
+		/// friends or how the player is doing (see VikingFriendSpeech), the one of Frozen's folk it's named after (see
+		/// VikingFrozenSpeech), or a runestone of the biome it stands in or of someone with its name (see VikingLoreSpeech)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>The line</returns>
@@ -599,6 +600,7 @@ namespace VikingVillages
 				() => SpouseAnswer(name),
 				() => JarlPraiseAnswer(name),
 				() => WorkAnswer(name),
+				() => AshlandsLifeAnswer(name),
 				() => FallenSpeech.ChatAbout(humanoid, village, name),
 				() => VikingFriendSpeech.Chat(friends, name),
 				() => VikingFrozenSpeech.Chat(name, own),

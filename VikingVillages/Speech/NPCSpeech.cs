@@ -120,7 +120,13 @@ namespace VikingVillages
 			"The Merchant never sets out without one of us along, {0}. I do the fighting, the Merchant does the haggling.",
 			"The Weaver lends us lox capes for the frost caves, {0}, and wants them back clean. We do our best.",
 			"Nothing gets near the Farmers while I'm out there, {0}. That's my whole job, and the onions are extra.",
-			"Half my work is watching for deathsquitos, {0}. The other half is planting barley while I do it."
+			"Half my work is watching for deathsquitos, {0}. The other half is planting barley while I do it.",
+			"There's lava one way from the wall, {0}, and lava the other. At least I always know where I am.",
+			"The Charred look up at these walls and think better of it, {0}. Most nights.",
+			"An asksvin has the tail I'm after at one end, {0}, and the teeth at the other. Mind which end you meet.",
+			"A volture sees you long before you see it, {0}. Look up now and then.",
+			"I bring back bones for the shield generators, {0}. The Charred never hand them over gladly.",
+			"I've been inside a charred fortress, {0}. The same walls as ours, and much worse company."
 		};
 
 		/// <summary>
