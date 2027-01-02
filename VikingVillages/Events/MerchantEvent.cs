@@ -39,14 +39,21 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Checks whether a merchant from the Mistlands is due at a city today - only ever at an Ashlands city (see
-		/// Merchant.SupplierDue)
+		/// Checks whether a merchant the city needs is due there today - at an Ashlands city one from the Mistlands every few
+		/// days (see Merchant.SupplierDue), and at a Deep North city one from the Deep North while it's short of a crop (see
+		/// DeepNorthSupplies.Short)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <returns>True when it is</returns>
 		private static bool SupplierDue(Village village)
 		{
-			return(CityKind.BaseOf(village) == CityKind.Ashlands && EnvMan.instance != null && Merchant.SupplierDue(village.Zdo.GetLong(Merchant.SupplierDayKey, -1L), EnvMan.instance.GetDay()));
+			CityKind city = CityKind.BaseOf(village);
+			if (city == CityKind.DeepNorth)
+			{
+				CityLedger ledger = CityLedger.LastCounted(village);
+				return(ledger != null && DeepNorthSupplies.Short(ledger));
+			}
+			return(city == CityKind.Ashlands && EnvMan.instance != null && Merchant.SupplierDue(village.Zdo.GetLong(Merchant.SupplierDayKey, -1L), EnvMan.instance.GetDay()));
 		}
 
 		/// <summary>
@@ -109,9 +116,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the biome a merchant's party comes to a village from - at a city the Mistlands on a day one is due from
-		/// there (see SupplierDue), and otherwise through its portal hub or by the road (see Merchant.PickCityBiome), and at
-		/// a village as for its biome (see Merchant.PickBiome) - never one harder than the village's or city's
+		/// Picks the biome a merchant's party comes to a village from - on a day a city's supplier is due (see SupplierDue),
+		/// the Mistlands at an Ashlands city and the Deep North at one there, and otherwise through its portal hub or by the
+		/// road (see Merchant.PickCityBiome), and at a village as for its biome (see Merchant.PickBiome) - never one harder
+		/// than the village's or city's
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The biome, by its index in VikingGear's tables</returns>
@@ -122,7 +130,7 @@ namespace VikingVillages
 			{
 				if (SupplierDue(village))
 				{
-					return(TraderStock.Mistlands);
+					return((CityKind.BaseOf(village) == CityKind.DeepNorth) ? TraderStock.DeepNorth : TraderStock.Mistlands);
 				}
 				return(Merchant.PickCityBiome(biome, CityHub.JoinedBiomes(village), Random.value, Random.value));
 			}

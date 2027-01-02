@@ -185,7 +185,7 @@ namespace VikingVillages.Tests
 		{
 			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
 			{
-				foreach (CityKind city in new[] { null, CityKind.Plains, CityKind.Harbor, CityKind.Ashlands })
+				foreach (CityKind city in new[] { null, CityKind.Plains, CityKind.Harbor, CityKind.Ashlands, CityKind.DeepNorth })
 				{
 					foreach (TraderStock.Line line in TraderStock.LinesFor(biome, false, city))
 					{

@@ -443,6 +443,16 @@ A Mistlands trader coming to an [Ashlands city](ASHLANDS_CITIES.md#traders) trad
 
 An Ashlands trader coming to an Ashlands city trades what one does in an Ashlands village.
 
+A Deep North trader coming to a [Deep North city](DEEP_NORTH_CITIES.md#traders-and-quests) trades what one does in a Deep North village, and always brings the crops the city can run short of:
+
+| Item | Amount | Price each | Set |
+| --- | --- | --- | --- |
+| Poteitr | 100 | 8 | 10 |
+| Oats | 80 | 8 | 10 |
+| Kale | 60 | 8 | 10 |
+| Major Healing Mead | 5 | 45 | 1 |
+| Charred Bone | 50 | 4 | 10 |
+
 While the city is low on food, every trader there gives it their food rather than selling it, but for the onions and barley its cooks make food from.
 
 Every trader in a city, by the road or through the hub, also buys the city's food: onion soup, cooked lox meat, lox meat pie, bread, barley and onions. They buy each in the set and at the price of the easiest biome's trader that sells it, but a trader by the road buys barley 20 at a time. Lox meat pie, which no trader sells, goes for 30. This lets the Merchant sell the city's spare food to any trader (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). The Dvergr envoy buys the same food at the same prices (see [Dvergr Envoys in a City](#dvergr-envoys-in-a-city)).

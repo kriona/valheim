@@ -50,9 +50,9 @@ namespace VikingVillages
 		/// cores, its boss items (see BossItems.Sells), its excess, its fine wood and core wood past half their chests, the
 		/// trophies it has no use for, its barley and onions past half their chests, and its meals past half
 		/// theirs while it has food enough (see CityTraderDeal), a harbor's spare finds, sap, meat and fish (see
-		/// HarborSales), and an Ashlands city's spare asksvin hides (see AshlandsSupplies.HidesToSell) - never gear, a
-		/// circlet or belt, or coins (see KeepsAlways), and no more of each than the trader still buys this visit (see
-		/// VisitTake)
+		/// HarborSales), an Ashlands city's spare asksvin hides (see AshlandsSupplies.HidesToSell) and a Deep North city's
+		/// spare moose and seal hides and sinew (see DeepNorthSupplies.Sells) - never gear, a circlet or belt, or coins (see
+		/// KeepsAlways), and no more of each than the trader still buys this visit (see VisitTake)
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
 		/// <param name="wares">What the trader trades, by prefab</param>
@@ -70,6 +70,7 @@ namespace VikingVillages
 			HashSet<string> halved = new HashSet<string>();
 			bool harbor = (CityKind.BaseOf(village.Zdo) == CityKind.Harbor);
 			bool ashlands = (CityKind.BaseOf(village.Zdo) == CityKind.Ashlands);
+			bool deepNorth = (CityKind.BaseOf(village.Zdo) == CityKind.DeepNorth);
 			bool rawFood = false;
 			foreach (string prefab in held.Keys)
 			{
@@ -90,7 +91,7 @@ namespace VikingVillages
 			Dictionary<string, int> capacity = ((halved.Count > 0) ? KeptCapacity(chests, halved) : null);
 			bool foodLow = ((foods.Count > 0 || rawFood) && CityFood.Of(village) != CityFood.Level.Enough);
 			int woodKept = CityNeeds.KeptLimit(chests, CityNeeds.Wood);
-			Dictionary<string, int> aside = ((harbor || ashlands) ? GoalSetAside(village) : new Dictionary<string, int>());
+			Dictionary<string, int> aside = ((harbor || ashlands || deepNorth) ? GoalSetAside(village) : new Dictionary<string, int>());
 			// Worked out once the chests turn out to hold a trophy the trader buys
 			Dictionary<string, int> trophyNeeds = null;
 			foreach (KeyValuePair<string, int> pair in held)
@@ -117,7 +118,7 @@ namespace VikingVillages
 				{
 					count = HarborSales.Sale(pair.Key, pair.Value, CountOf(aside, pair.Key), ware.Item.m_shared.m_maxStackSize, foodLow);
 				}
-				else if (ashlands && pair.Key == AshlandsSupplies.AsksvinHide)
+				else if ((ashlands && pair.Key == AshlandsSupplies.AsksvinHide) || (deepNorth && DeepNorthSupplies.Sells(pair.Key)))
 				{
 					count = AshlandsSupplies.HidesToSell(pair.Value, CountOf(aside, pair.Key));
 				}

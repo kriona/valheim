@@ -183,6 +183,7 @@ The server does it in both mods, every 2 seconds. It knows where every ward and 
 | A trip to the Bog Witch | When the spice runs low, as in a harbor | Seasoning of the Gourd |
 
 - **No Mistlands traders** are needed for food, unlike in the Ashlands
+- **Charred bones** for the shield generators come from Deep North traders, since a longship can't reach the Ashlands to raid for them
 
 ### The Portal Hub
 
@@ -224,7 +225,7 @@ In the order to build it, on top of what an Ashlands city adds:
 6. **Loading through portals** in `Shared\Areas\`, with Loadstone's new setting (built)
 7. **The Meadows farm:** finding it a site in the Meadows, leveling the ground, and building its fields, portal and building
 8. **Working away from the city:** fields, chests and chores all take a city to be one place around its plaza, so they have to learn of a second. The Farmer and Farm Guard also have to walk through the portal and back while both ends are loaded
-9. **Traders:** a Deep North trader selling the crops themselves when the city runs short
+9. **Traders** (built): see [In a City](TRADER.md#in-a-city) in TRADER.md for what a Deep North trader brings, and [In a City](EVENTS.md#in-a-city-1) in EVENTS.md for when they come
 10. **The portal hub** with 2 portals and their signs
 
 ## Why Not the Others

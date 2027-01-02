@@ -514,8 +514,9 @@ namespace VikingVillages
 		/// (see CityBuying.BuysWhileLow). It buys only the arrows its archers would use (see CityArrows.Buys), and queen
 		/// bees only to build back destroyed beehives (see QueensWanted). A harbor buys sap only when it's nearly out (see
 		/// HarborSupplies.SapToBuy). An Ashlands city tops up its supplies from the Mistlands even while it's low on food,
-		/// with the coins it keeps back if it has to (see AshlandsSupplies.ToBuy), and the healing mead its Brewer has
-		/// nothing to make of, up to half of what the Brewery keeps. Past the first round, never what it
+		/// with the coins it keeps back if it has to (see AshlandsSupplies.ToBuy), a Deep North city the crops it's short
+		/// of the same way (see DeepNorthSupplies.ToBuy), and both the healing mead their Brewers have nothing to make of,
+		/// up to half of what the Brewery keeps. Past the first round, never what it
 		/// leaves to its Chef, Baker, Brewer and Weaver (see CityBuying.LeftToItsMakers), nor treasure, the loot kept with
 		/// it to sell (see CityTraderDeal.LootStock) or coins
 		/// </summary>
@@ -548,8 +549,16 @@ namespace VikingVillages
 				}
 			}
 			bool ashlands = (city == CityKind.Ashlands);
-			CityLedger supplied = (ashlands ? CityLedger.Of(village) : null);
-			if (supplied != null)
+			bool deepNorth = (city == CityKind.DeepNorth);
+			CityLedger supplied = ((ashlands || deepNorth) ? CityLedger.Of(village) : null);
+			if (supplied != null && deepNorth)
+			{
+				foreach (string crop in DeepNorthSupplies.Low.Keys)
+				{
+					AddWant(wants, wares, stock, crop, DeepNorthSupplies.ToBuy(crop, DeepNorthSupplies.Held(supplied, crop)), CityBuying.ShortRound, true);
+				}
+			}
+			else if (supplied != null)
 			{
 				foreach (string supply in AshlandsSupplies.Bought.Keys)
 				{
@@ -578,7 +587,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if ((harbor && ware.Prefab == SapExtractors.Sap) || (ashlands && (AshlandsSupplies.Bought.ContainsKey(ware.Prefab) || ware.Prefab == AshlandsSupplies.AsksvinHide)))
+					if ((harbor && ware.Prefab == SapExtractors.Sap) || (ashlands && (AshlandsSupplies.Bought.ContainsKey(ware.Prefab) || ware.Prefab == AshlandsSupplies.AsksvinHide)) || (deepNorth && (DeepNorthSupplies.Low.ContainsKey(ware.Prefab) || DeepNorthSupplies.Sells(ware.Prefab))))
 					{
 						continue;
 					}

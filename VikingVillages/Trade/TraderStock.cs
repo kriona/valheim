@@ -382,10 +382,22 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What a Deep North merchant brings a Deep North city on top of its usual lines - 3 days of each crop, for when the
+		/// city's farm falls short (see DeepNorthSupplies.ToBuy), the healing mead its Brewer has nothing to make of and the
+		/// charred bones its shield generators burn, which only the Ashlands have
+		/// </summary>
+		internal static readonly Line[] DeepNorthSupply =
+		{
+			Supply(Count("Poteitr", 100, 8f), 10), Supply(Count("Oat", 80, 8f), 10), Supply(Count("Kale", 60, 8f), 10), Supply(Count("MeadHealthMajor", 5, 45f), 1),
+			Supply(Count("CharredBone", 50, 4f), 10)
+		};
+
+		/// <summary>
 		/// Gathers what a merchant coming to a city trades - one from a biome easier than the Plains, coming through the
-		/// city's portal hub, one from the Mistlands or one from the Ashlands, what its own biome's merchants trade, and
+		/// city's portal hub, or one from the Mistlands or a harder biome, what its own biome's merchants trade, and
 		/// otherwise a Plains merchant's lines, with twice the CityFood - one from the Mistlands coming to an Ashlands city
-		/// with AshlandsSupply, and each buying the city's foods and wood it doesn't trade (see AddCityBought)
+		/// with AshlandsSupply, one from the Deep North coming to a city there with DeepNorthSupply, and each buying the
+		/// city's foods and wood it doesn't trade (see AddCityBought)
 		/// </summary>
 		/// <param name="biome">The wares' biome - the merchant's own for one easier than the city's, and otherwise the
 		/// city's</param>
@@ -394,12 +406,13 @@ namespace VikingVillages
 		/// <returns>The lines</returns>
 		internal static List<Line> CityLinesFor(int biome, bool zombies, CityKind city = null)
 		{
-			bool own = (biome < Plains || biome == Mistlands || biome == Ashlands);
-			List<Line> lines = LinesFor((own ? Mathf.Max(Meadows, biome) : Plains), zombies);
-			if (biome == Mistlands && city == CityKind.Ashlands)
+			bool own = (biome != Plains);
+			List<Line> lines = LinesFor(Mathf.Max(Meadows, biome), zombies);
+			Line[] supplies = ((biome == Mistlands && city == CityKind.Ashlands) ? AshlandsSupply : ((biome == DeepNorth && city == CityKind.DeepNorth) ? DeepNorthSupply : null));
+			if (supplies != null)
 			{
-				lines.RemoveAll((Line line) => System.Array.Exists(AshlandsSupply, (Line supply) => supply.Prefab == line.Prefab));
-				lines.AddRange(System.Array.ConvertAll(AshlandsSupply, (Line supply) => supply.Copy()));
+				lines.RemoveAll((Line line) => System.Array.Exists(supplies, (Line supply) => supply.Prefab == line.Prefab));
+				lines.AddRange(System.Array.ConvertAll(supplies, (Line supply) => supply.Copy()));
 			}
 			foreach (Line line in lines)
 			{
