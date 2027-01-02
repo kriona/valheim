@@ -733,6 +733,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Deep North Village
 
+- Has a name ending in -heim (see [Names](#names))
 - Its houses are built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4
 - Starts with 10 cooked moose meat, 10 cooked seal blubber, 3 black metal pickaxes, 2 black metal axes and a butcher knife
@@ -766,7 +767,8 @@ The names a village can come with (see [Village Names](LOGIC.md#village-names)).
 | --- | --- |
 | Mistlands | Those ending in -ness, then every other biome's once they run out |
 | Ashlands | Those ending in -borg or -berg, then every other biome's once they run out |
-| Every other | Any but those ending in -ness, -borg or -berg |
+| Deep North | Those ending in -heim, then every other biome's once they run out |
+| Every other | Any but those ending in -ness, -borg, -berg or -heim |
 
 ### Added Villages
 

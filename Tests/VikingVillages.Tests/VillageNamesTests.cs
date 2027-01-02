@@ -65,6 +65,8 @@ namespace VikingVillages.Tests
 		[InlineData("Askborg", ResourceBook.AshLands)]
 		[InlineData("Oseberg", ResourceBook.AshLands)]
 		[InlineData("Tønsberg", ResourceBook.AshLands)]
+		[InlineData("Hrimheim", ResourceBook.DeepNorth)]
+		[InlineData("Njardarheimr", -1)]
 		[InlineData("Borg", -1)]
 		[InlineData("Avaldsnes", -1)]
 		[InlineData("Gråbergsby", -1)]

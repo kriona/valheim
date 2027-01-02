@@ -2,7 +2,7 @@
 
 The food plan for the cities of the Deep North. [CITIES.md](CITIES.md) has what every city shares, and [ASHLANDS_CITIES.md](ASHLANDS_CITIES.md) the cities it's compared with here. What's decided about the Deep North's Dvergr is in [MISTLANDS_CITIES.md](MISTLANDS_CITIES.md#later-deep-north-cities).
 
-**Status, 2027-01-01:** nothing is built. Everything is suggested unless it says decided. Recipes, food stats and what grows where are checked against the game's files. What's left to settle is in [To Check](#to-check).
+**Status, 2027-01-01:** being built, though no city is placed yet (see [What the Mod Needs](#what-the-mod-needs)). Everything is suggested unless it says decided or built. Recipes, food stats and what grows where are checked against the game's files. What's left to settle is in [To Check](#to-check).
 
 ## Decided
 
@@ -29,6 +29,19 @@ The food plan for the cities of the Deep North. [CITIES.md](CITIES.md) has what 
 - 14 PC Vikings, a PC Jarl, 3 mages and the Farm Guard among them, and 6 NPC Vikings, the Farmer among them
 - The Farmer eats the PC Vikings' diet, as in other cities
 - Dvergr eat only to heal
+
+| Profession | Vikings | Dvergr |
+| --- | --- | --- |
+| Jarl | 1 | -- |
+| Watch | 6 | 6 |
+| Hunters | 3 | 3 |
+| Adventurers | 2 | 4 |
+| Woodcutters | 1 | 1 |
+| Farm Guard | 1 | -- |
+| Foragers | -- | 2 |
+| Farmer, Baker, Chef, Brewer | 1 of each | -- |
+| Merchants, Tavernkeepers | 1 of each | 1 of each |
+| Smith, Maintenance Worker | -- | 1 of each |
 
 ## What Can Grow There
 
@@ -203,7 +216,7 @@ That's about 1,000 coins a day from only the meat the city needs, before what go
 
 In the order to build it, on top of what an Ashlands city adds:
 
-1. **A Deep North kind of city** (`CityKind`)
+1. **A Deep North kind of city** (built): `CityKind.DeepNorth`, with its professions, names and Watch. Its names are those kept for the Deep North, ending in -heim
 2. **Diets and cooking:** the diets, feast, mages' food, the Dvergr's blubber and the stockpile, with their chests and signs
 3. **Foraging for lingonberries,** which no quest picks today
 4. **Hunts** for moose meat and seal blubber, each by how short it is

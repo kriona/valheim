@@ -61,7 +61,7 @@ Skiringssal, Sliesthorp, Thingvellir, Tingwall, Truso, Uppåkra, Uppsala, Valsg�
 
 ### Others
 
-Bjallabrekka, Bjarnarøy, Bjornstead, Driftgarth, Eirikrheim, Fjelldal, Frostfjord, Frostvik,
+Bjallabrekka, Bjarnarøy, Bjornstead, Driftgarth, Fjelldal, Frostfjord, Frostvik,
 Gråbergsby, Gullstrand, Hagagaror, Hakonarhella, Hrafntún, Hringdalir, Ingolfsfell, Ironfjell, Kongsvik,
 Lindhavn, Maelifellsa, Mogilsa, Ravenfell, Sealskerry, Skalavik, Skaldford, Stormnes, Tømmerby
 
@@ -124,6 +124,13 @@ Aalborg, Aggersborg, Aldeigjuborg, Asgeirsborg, Askborg, Brennborg, Eikborg, Ein
 Gunnarsborg, Hamarborg, Haraldsborg, Holmborg, Hrafnborg, Hvitborg, Ivarsborg, Jarlsborg, Jomsborg, Karlsborg,
 Ketilsborg, Kolborg, Krakaborg, Lindborg, Ormsborg, Oseberg, Raudborg, Rolfsborg, Sigurdsborg, Skogborg, Steinborg,
 Strandborg, Svartborg, Thingborg, Tønsberg, Trelleborg, Ulfborg, Viborg
+
+### -heim
+*(home - only for villages in the Deep North)*
+
+Bjarnheim, Eirikrheim, Elgheim, Fannheim, Fjallheim, Frostheim, Hrafnheim, Hrimheim, Hvitheim, Isheim, Jokulheim,
+Mjollheim, Nordheim, Selheim, Skogheim, Snaeheim, Solheim, Steinheim, Stjarnheim, Trondheim, Ulfheim, Vetrheim,
+Vindheim
 
 ## City Names
 

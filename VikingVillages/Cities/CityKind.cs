@@ -3,13 +3,13 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A kind of city - the Plains' walled city, the Mistlands' harbor over the water, or the Ashlands' walled city - with
-	/// what sets it apart: its biome, the blueprints it's built from, how many vikings of each profession it has and the
-	/// names it can be given. A city keeps its kind on its anchor
+	/// A kind of city - the Plains' walled city, the Mistlands' harbor over the water, the Ashlands' walled city, or the
+	/// Deep North's city - with what sets it apart: its biome, the blueprints it's built from, how many vikings of each
+	/// profession it has and the names it can be given. A city keeps its kind on its anchor
 	/// </summary>
 	/// <remarks>
-	/// No harbor or Ashlands city is placed in a world yet. A harbor's Fishers aren't among its professions here, and it
-	/// goes by the Plains city's layout and ground
+	/// No harbor, Ashlands or Deep North city is placed in a world yet. A harbor's Fishers aren't among its professions
+	/// here, and it goes by the Plains city's layout and ground
 	/// </remarks>
 	internal class CityKind
 	{
@@ -100,9 +100,38 @@ namespace VikingVillages
 		});
 
 		/// <summary>
+		/// The city of the Deep North, whose names are those kept for the Deep North, ending in -heim. Half its vikings are
+		/// Dvergr, its Jarl a Viking, as in an Ashlands city. Its one Farmer and one Farm Guard are both Vikings, as is its
+		/// one Chef, and its Foragers are both PC Dvergr
+		/// </summary>
+		internal static readonly CityKind DeepNorth = new CityKind(3, "Deep North city", ResourceBook.DeepNorth, "DeepNorth", System.Array.FindAll(VillageNames.AutoNames, (string name) => VillageNames.KeptBiome(name) == ResourceBook.DeepNorth), new[]
+		{
+			PC(CityProfessions.Profession.Watch, 6),
+			Dvergr(PC(CityProfessions.Profession.Watch, 6)),
+			PC(CityProfessions.Profession.Hunter, 3),
+			Dvergr(PC(CityProfessions.Profession.Hunter, 3)),
+			PC(CityProfessions.Profession.Adventurer, 2),
+			Dvergr(PC(CityProfessions.Profession.Adventurer, 4)),
+			PC(CityProfessions.Profession.Woodcutter, 1),
+			Dvergr(PC(CityProfessions.Profession.Woodcutter, 1)),
+			PC(CityProfessions.Profession.FarmGuard, 1),
+			Dvergr(PC(CityProfessions.Profession.Forager, 2)),
+			NPC(CityProfessions.Profession.Farmer, 1),
+			NPC(CityProfessions.Profession.Baker, 1),
+			NPC(CityProfessions.Profession.Chef, 1),
+			NPC(CityProfessions.Profession.Brewer, 1),
+			Dvergr(NPC(CityProfessions.Profession.Smith, 1)),
+			NPC(CityProfessions.Profession.Merchant, 1),
+			Dvergr(NPC(CityProfessions.Profession.Merchant, 1)),
+			Dvergr(NPC(CityProfessions.Profession.MaintenanceWorker, 1)),
+			NPC(CityProfessions.Profession.Tavernkeeper, 1),
+			Dvergr(NPC(CityProfessions.Profession.Tavernkeeper, 1))
+		});
+
+		/// <summary>
 		/// Every kind, by its Id
 		/// </summary>
-		internal static readonly CityKind[] All = { Plains, Harbor, Ashlands };
+		internal static readonly CityKind[] All = { Plains, Harbor, Ashlands, DeepNorth };
 
 		/// <summary>
 		/// Its number on an anchor, which never changes, and what the log calls a city of it

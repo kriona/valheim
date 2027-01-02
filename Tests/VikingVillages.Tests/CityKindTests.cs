@@ -5,8 +5,8 @@ using Profession = VikingVillages.CityProfessions.Profession;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests what sets the kinds of city apart - the vikings, names, colors and blueprints of the Plains city, the harbor
-	/// and the Ashlands city (see CityKind)
+	/// Tests what sets the kinds of city apart - the vikings, names, colors and blueprints of the Plains city, the harbor,
+	/// the Ashlands city and the Deep North city (see CityKind)
 	/// </summary>
 	public class CityKindTests
 	{
@@ -29,6 +29,64 @@ namespace VikingVillages.Tests
 			Assert.Equal(12, CityKind.Ashlands.NPCs);
 			Assert.Equal(3, CityKind.Ashlands.PerShift);
 			Assert.Equal(28, CityKind.Ashlands.SharedSleepers);
+			Assert.Equal(40, CityKind.DeepNorth.Population);
+			Assert.Equal(10, CityKind.DeepNorth.NPCs);
+			Assert.Equal(3, CityKind.DeepNorth.PerShift);
+			Assert.Equal(28, CityKind.DeepNorth.SharedSleepers);
+		}
+
+		/// <summary>
+		/// Checks that half a Deep North city's vikings are Dvergr, that 14 of its Vikings are PC Vikings with the Jarl, and
+		/// that those who work its farm are Vikings, its one Farmer an NPC Viking and its one Farm Guard a PC Viking
+		/// </summary>
+		[Fact]
+		public void SplitsADeepNorthCityBetweenItsPeoples()
+		{
+			Assert.True(CityKind.DeepNorth.HasDvergr);
+			List<CityProfessions.Role> city = Fill(CityKind.DeepNorth);
+			Assert.Equal(20, city.FindAll((CityProfessions.Role one) => one.Dvergr).Count);
+			Assert.Equal(14, city.FindAll((CityProfessions.Role one) => !one.Dvergr && !one.NPC).Count);
+			CityProfessions.Role farmer = Assert.Single(city, (CityProfessions.Role one) => one.Profession == Profession.Farmer);
+			CityProfessions.Role guard = Assert.Single(city, (CityProfessions.Role one) => one.Profession == Profession.FarmGuard);
+			Assert.True(farmer.NPC && !farmer.Dvergr);
+			Assert.False(guard.NPC || guard.Dvergr);
+		}
+
+		/// <summary>
+		/// Checks that the Deep North cities' names all end in -heim, and none is another kind of city's
+		/// </summary>
+		[Fact]
+		public void NamesDeepNorthCitiesHeim()
+		{
+			Assert.True(CityKind.DeepNorth.Names.Length >= 6);
+			Assert.All(CityKind.DeepNorth.Names, (string name) => Assert.EndsWith("heim", name));
+			foreach (CityKind other in new[] { CityKind.Plains, CityKind.Harbor, CityKind.Ashlands })
+			{
+				Assert.DoesNotContain(CityKind.DeepNorth.Names, (string name) => System.Array.IndexOf(other.Names, name) >= 0);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a Deep North city's Jarl, Baker, Chef and Brewer all find a spouse among its Vikings, and that its
+		/// Farmer is never picked, as the only one who can take up a dead shopkeeper's place
+		/// </summary>
+		[Fact]
+		public void MarriesADeepNorthCitysShopkeepers()
+		{
+			CityProfessions.Slot heir = Assert.Single(CityKind.DeepNorth.Slots, (CityProfessions.Slot slot) => CitySuccession.IsOnlyShopHeir(CityKind.DeepNorth, slot));
+			Assert.Equal(Profession.Farmer, heir.Profession);
+			for (int seed = 1; seed <= 200; seed++)
+			{
+				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
+				Profession jarls = CityMarriage.PickJarlSpouse(CityKind.DeepNorth, pick);
+				Assert.NotEqual(Profession.None, jarls);
+				Profession[] spouses = CityMarriage.PickSpouses(CityKind.DeepNorth, jarls, null, pick);
+				foreach (Profession married in new[] { Profession.Baker, Profession.Chef, Profession.Brewer })
+				{
+					Assert.NotEqual(Profession.None, spouses[(int)married]);
+				}
+				Assert.DoesNotContain(Profession.Farmer, spouses);
+			}
 		}
 
 		/// <summary>
@@ -62,12 +120,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the 2 shifts on watch at any hour in an Ashlands city keep 2 guards at each of its 2 gates, a patrol
-		/// of the walls and one of the streets, with a guard of each shift at each gate
+		/// Checks that the 2 shifts on watch at any hour in an Ashlands or Deep North city keep 2 guards at each of its 2
+		/// gates, a patrol of the walls and one of the streets, with a guard of each shift at each gate
 		/// </summary>
-		[Fact]
-		public void AshlandsWatchKeepsBothGates()
+		/// <param name="biome">The city's biome, by VikingGear's order</param>
+		[Theory]
+		[InlineData(ResourceBook.AshLands)]
+		[InlineData(ResourceBook.DeepNorth)]
+		public void HalfWatchKeepsBothGates(int biome)
 		{
+			CityKind city = CityKind.ByBiome(biome);
 			for (int day = 0; day < 10; day++)
 			{
 				foreach (CityProfessions.Shift first in new[] { CityProfessions.Shift.Morning, CityProfessions.Shift.Afternoon })
@@ -78,9 +140,9 @@ namespace VikingVillages.Tests
 						foreach (CityProfessions.Shift shift in new[] { first, second })
 						{
 							HashSet<int> gates = new HashSet<int>();
-							for (int i = 0; i < CityKind.Ashlands.PerShift; i++)
+							for (int i = 0; i < city.PerShift; i++)
 							{
-								CityWatch.Role role = CityWatch.RoleFor(shift, i, day, CityLayout.GateCount, CityKind.Ashlands);
+								CityWatch.Role role = CityWatch.RoleFor(shift, i, day, CityLayout.GateCount, city);
 								Assert.True(roles.Add(role));
 								if (role.Kind == CityWatch.Kind.Gate)
 								{

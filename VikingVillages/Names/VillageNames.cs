@@ -58,7 +58,8 @@ namespace VikingVillages
 		{
 			new KeyValuePair<string, int>("ness", ResourceBook.Mistlands),
 			new KeyValuePair<string, int>("borg", ResourceBook.AshLands),
-			new KeyValuePair<string, int>("berg", ResourceBook.AshLands)
+			new KeyValuePair<string, int>("berg", ResourceBook.AshLands),
+			new KeyValuePair<string, int>("heim", ResourceBook.DeepNorth)
 		};
 
 		/// <summary>
@@ -80,9 +81,10 @@ namespace VikingVillages
 		/// The names a village no player has named is given, picked at random among those no other village in the world
 		/// has (see TryAutoName) - Norse towns, farms and places of the Viking age, ones of the game's world, and Old Norse
 		/// words with the endings of the Norse settlers' villages: -by (a farm or village), -thorp (an outlying farm),
-		/// -toft (a homestead), -thwaite (a clearing), -kirk (a church), -ness (a headland) and -borg (a stronghold), and
-		/// the towns of Skyrim. Those ending in -ness are only for villages and harbors of the Mistlands, and
-		/// those ending in -borg or -berg for villages of the Ashlands (see ForBiome)
+		/// -toft (a homestead), -thwaite (a clearing), -kirk (a church), -ness (a headland), -borg (a stronghold) and
+		/// -heim (a home), and the towns of Skyrim. Those ending in -ness are only for villages and harbors of the
+		/// Mistlands, those ending in -borg or -berg for villages and cities of the Ashlands, and those ending in -heim for
+		/// those of the Deep North (see ForBiome)
 		/// </summary>
 		internal static readonly string[] AutoNames =
 		{
@@ -123,6 +125,9 @@ namespace VikingVillages
 			"Karlsborg", "Thingborg", "Skogborg", "Ivarsborg", "Ketilsborg", "Gunnarsborg", "Asgeirsborg", "Einarsborg",
 			"Rolfsborg", "Eldborg", "Raudborg", "Ulfborg", "Steinborg", "Hamarborg", "Brennborg", "Haraldsborg",
 			"Sigurdsborg", "Ormsborg", "Grimsborg", "Hrafnborg", "Kolborg",
+			"Trondheim", "Hrimheim", "Snaeheim", "Isheim", "Jokulheim", "Vetrheim", "Nordheim", "Fannheim", "Frostheim",
+			"Fjallheim", "Ulfheim", "Hrafnheim", "Bjarnheim", "Elgheim", "Hvitheim", "Skogheim", "Stjarnheim", "Steinheim",
+			"Solheim", "Mjollheim", "Selheim", "Vindheim",
 			"Dawnstar", "Falkreath", "Morthal", "Winterhold"
 		};
 

@@ -64,8 +64,8 @@ namespace VikingVillages
 		private static readonly Role[] HarborSecondHalf = { new Role(Kind.Gate, 2), new Role(Kind.Gate, 3), new Role(Kind.Streets, 1) };
 
 		/// <summary>
-		/// The roles of the same shifts in an Ashlands city, which has 2 gates and half a Plains city's Watch - each has a
-		/// guard at each gate, and one patrols the walls while the other patrols the streets
+		/// The roles of the same shifts in an Ashlands or Deep North city, which has 2 gates and half a Plains city's Watch -
+		/// each has a guard at each gate, and one patrols the walls while the other patrols the streets
 		/// </summary>
 		private static readonly Role[] AshlandsFirstHalf = { new Role(Kind.Gate, 0), new Role(Kind.Gate, 2), new Role(Kind.Walls, 0) };
 		private static readonly Role[] AshlandsSecondHalf = { new Role(Kind.Gate, 1), new Role(Kind.Gate, 3), new Role(Kind.Streets, 1) };
@@ -114,7 +114,7 @@ namespace VikingVillages
 			{
 				return(second ? HarborSecondHalf : HarborFirstHalf);
 			}
-			if (city == CityKind.Ashlands)
+			if (city == CityKind.Ashlands || city == CityKind.DeepNorth)
 			{
 				return(second ? AshlandsSecondHalf : AshlandsFirstHalf);
 			}
