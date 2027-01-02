@@ -74,6 +74,8 @@ namespace VikingVillages
 			{ "Silver", 15 },
 			{ "BlackMetal", 20 },
 			{ "WolfPelt", 6 },
+			{ "WolfFang", 4 },
+			{ "TrophyWolf", 15 },
 			{ "LoxPelt", 10 },
 			{ "TrollHide", 8 },
 			{ "Flax", 2 },
@@ -81,6 +83,27 @@ namespace VikingVillages
 			{ "Barley", 2 },
 			{ "BarleyFlour", 3 }
 		};
+
+		/// <summary>
+		/// How many of a good a village keeps for its gear when that's less than a full stack - a wolf cape takes a wolf's
+		/// trophy, and wolf legs, the fang spear and a trinket 4 or 5 fangs each
+		/// </summary>
+		private static readonly Dictionary<string, int> GoodsKept = new Dictionary<string, int>
+		{
+			{ "WolfFang", 20 },
+			{ "TrophyWolf", 5 }
+		};
+
+		/// <summary>
+		/// Gets how many of a good a village keeps, trading only what it holds past that (see GoodsKept)
+		/// </summary>
+		/// <param name="item">The good's prefab name</param>
+		/// <param name="stack">How many make a full stack</param>
+		/// <returns>How many</returns>
+		internal static int KeptOf(string item, int stack)
+		{
+			return(GoodsKept.TryGetValue(item, out int kept) ? kept : stack);
+		}
 
 		/// <summary>
 		/// Gets what a good is worth in a trade for food
@@ -439,8 +462,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the goods a village has to spare for a trade, up to a value - of each it trades, what its chests hold past
-		/// what it keeps, a full stack or what its fields hold back to plant with (see VillageLife.FieldHeld), whichever is
-		/// more
+		/// what it keeps, a full stack or less of what it sells more of (see KeptOf), or what its fields hold back to plant
+		/// with (see VillageLife.FieldHeld), whichever is more
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="value">How much they're to be worth, in coins</param>
@@ -462,7 +485,7 @@ namespace VikingVillages
 					if (GoodsPrice(name) > 0)
 					{
 						QuestSim.Add(held, name, item.m_stack);
-						kept[name] = item.m_shared.m_maxStackSize;
+						kept[name] = KeptOf(name, item.m_shared.m_maxStackSize);
 					}
 				}
 			}

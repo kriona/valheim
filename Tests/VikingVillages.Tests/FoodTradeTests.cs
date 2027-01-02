@@ -144,6 +144,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village keeps a few wolf fangs and trophies for its gear rather than a full stack, and a full
+		/// stack of anything else, and sells the dearest of the rest first
+		/// </summary>
+		[Fact]
+		public void VillagesSellTheSpoilsOfWolfHunts()
+		{
+			Assert.Equal(20, FoodTrade.KeptOf("WolfFang", 50));
+			Assert.Equal(5, FoodTrade.KeptOf("TrophyWolf", 20));
+			Assert.Equal(50, FoodTrade.KeptOf("WolfPelt", 50));
+			Dictionary<string, int> held = new Dictionary<string, int> { { "WolfFang", 74 }, { "TrophyWolf", 14 } };
+			Dictionary<string, int> kept = held.Keys.ToDictionary((string item) => item, (string item) => FoodTrade.KeptOf(item, 50));
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("TrophyWolf", 9), new KeyValuePair<string, int>("WolfFang", 54) }, FoodTrade.Spare(held, kept, 1000));
+		}
+
+		/// <summary>
 		/// Checks that goods the village doesn't trade are worth nothing, and the ones it does something
 		/// </summary>
 		[Fact]
