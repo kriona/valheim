@@ -529,7 +529,7 @@ namespace VikingVillages
 					N(CityFood.MisthareSupreme, CityFeasts.HarborMisthareKept),
 					N(CityFood.CookedSeekerMeat, CityFeasts.HarborSeekerKept),
 					N(CityFood.Porridge, CityFeasts.HarborPorridgeKept),
-					N(ResourceBook.MistlandsSpice, CitySpice.Harbor.Stockpile)
+					N(ResourceBook.MistlandsSpice, CitySpice.Mistlands.Stockpile)
 				}
 			},
 			{ "Bakery:1", All(FoodTrade.Barley) },

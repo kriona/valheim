@@ -41,8 +41,8 @@ namespace VikingVillages
 		{
 			Deer,
 			Feast,
-			Harbor,
-			HarborFeast,
+			Mistlands,
+			MistlandsFeast,
 			Ashlands,
 			AshlandsFeast,
 			DeepNorth,
@@ -224,9 +224,9 @@ namespace VikingVillages
 			{
 				case Diet.Feast:
 					return(FeastDiet);
-				case Diet.Harbor:
+				case Diet.Mistlands:
 					return(HarborDiet);
-				case Diet.HarborFeast:
+				case Diet.MistlandsFeast:
 					return(HarborFeastDiet);
 				case Diet.Ashlands:
 					return(AshlandsDiet);
@@ -250,9 +250,9 @@ namespace VikingVillages
 		{
 			switch (diet)
 			{
-				case Diet.Harbor:
+				case Diet.Mistlands:
 					return(HarborNPCDiet);
-				case Diet.HarborFeast:
+				case Diet.MistlandsFeast:
 					return(HarborFeastNPCDiet);
 				case Diet.Ashlands:
 					return(AshlandsNPCDiet);
@@ -298,7 +298,7 @@ namespace VikingVillages
 		{
 			if (city == CityKind.Mistlands)
 			{
-				return(feasts ? Diet.HarborFeast : Diet.Harbor);
+				return(feasts ? Diet.MistlandsFeast : Diet.Mistlands);
 			}
 			if (city == CityKind.Ashlands)
 			{
@@ -318,7 +318,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool OnFeasts(Diet diet)
 		{
-			return(diet == Diet.Feast || diet == Diet.HarborFeast || diet == Diet.AshlandsFeast || diet == Diet.DeepNorthFeast);
+			return(diet == Diet.Feast || diet == Diet.MistlandsFeast || diet == Diet.AshlandsFeast || diet == Diet.DeepNorthFeast);
 		}
 
 		/// <summary>

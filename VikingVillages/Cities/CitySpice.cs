@@ -35,7 +35,7 @@ namespace VikingVillages
 		/// A Plains city's spice, 5 or so a day, and a harbor's, an Ashlands city's and a Deep North city's, 2 a day
 		/// </summary>
 		internal static readonly Feasts Plains = new Feasts { Trip = QuestKind.BuySpice, Item = ResourceBook.Spice, LowAt = 16, Week = 40, Stockpile = Stockpile };
-		internal static readonly Feasts Harbor = new Feasts { Trip = QuestKind.BuyMistlandsSpice, Item = ResourceBook.MistlandsSpice, LowAt = 6, Week = 14, Stockpile = 40 };
+		internal static readonly Feasts Mistlands = new Feasts { Trip = QuestKind.BuyMistlandsSpice, Item = ResourceBook.MistlandsSpice, LowAt = 6, Week = 14, Stockpile = 40 };
 		internal static readonly Feasts Ashlands = new Feasts { Trip = QuestKind.BuyAshlandsSpice, Item = ResourceBook.AshlandsSpice, LowAt = 6, Week = 14, Stockpile = 40 };
 		internal static readonly Feasts DeepNorth = new Feasts { Trip = QuestKind.BuyDeepNorthSpice, Item = ResourceBook.DeepNorthSpice, LowAt = 6, Week = 14, Stockpile = 40 };
 
@@ -67,7 +67,7 @@ namespace VikingVillages
 			{
 				return(DeepNorth);
 			}
-			return((city == CityKind.Mistlands) ? Harbor : Plains);
+			return((city == CityKind.Mistlands) ? Mistlands : Plains);
 		}
 
 		/// <summary>

@@ -535,7 +535,7 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly Dictionary<string, Entry[]> HarborEntries = new Dictionary<string, Entry[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
-			{ CityFeasts.Chest, new[] { N(CityFeasts.HarborItem, CityFeasts.Harbor.Starting) } },
+			{ CityFeasts.Chest, new[] { N(CityFeasts.HarborItem, CityFeasts.Mistlands.Starting) } },
 			{ "Bakery:1", new Entry[0] },
 			{ "Bakery:6", new Entry[0] },
 			{ "Cookhouse:0", new[] { S(CityFood.RawFish, 2) } },

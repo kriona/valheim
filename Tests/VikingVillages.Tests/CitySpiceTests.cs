@@ -42,7 +42,7 @@ namespace VikingVillages.Tests
 		[InlineData(0, 179, 0)]
 		public void AHarborBuysLessSpice(int held, int purse, int expected)
 		{
-			Assert.Equal(expected, CitySpice.SetsNeeded(CitySpice.Harbor, held, 5, 180, purse));
+			Assert.Equal(expected, CitySpice.SetsNeeded(CitySpice.Mistlands, held, 5, 180, purse));
 		}
 
 		/// <summary>
@@ -65,7 +65,7 @@ namespace VikingVillages.Tests
 				Assert.Equal(CitySpice.For(city).Item, CitySpice.BoughtBy(CitySpice.For(city).Trip).Item);
 			}
 			Assert.True(CitySpice.CoinReserve >= 2 * 220);
-			Assert.Equal(6, CitySpice.SetsToStockpile(CitySpice.Harbor, 10, 5, 180, 10000, 10000));
+			Assert.Equal(6, CitySpice.SetsToStockpile(CitySpice.Mistlands, 10, 5, 180, 10000, 10000));
 		}
 
 		/// <summary>

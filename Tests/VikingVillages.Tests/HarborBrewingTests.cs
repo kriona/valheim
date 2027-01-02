@@ -189,7 +189,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ForagesCloudberriesOnlyWhenLow()
 		{
-			CityLedger ledger = new CityLedger { Diet = CityFood.Diet.HarborFeast };
+			CityLedger ledger = new CityLedger { Diet = CityFood.Diet.MistlandsFeast };
 			ledger.Kept[CityFood.Cloudberry] = 1200;
 			ledger.Stored[CityFood.Cloudberry] = CityNeeds.CloudberriesLow;
 			Assert.Empty(CityNeeds.Forage(ledger));

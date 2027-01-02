@@ -49,7 +49,7 @@ The city's 50 Vikings on the PC diet eat about 5 feasts a day, a serving each.
 
 A [harbor](MISTLANDS_CITIES.md#the-diets) eats seeker meat, hare meat and fish in place of the Plains city's food. No harbors are placed yet.
 
-| Diet | With feasts (`Diet.HarborFeast`) | Without (`Diet.Harbor`) |
+| Diet | With feasts (`Diet.MistlandsFeast`) | Without (`Diet.Mistlands`) |
 | --- | --- | --- |
 | PC | Cooked Seeker Meat, Cooked Fish, Mistlands Feast | Cooked Seeker Meat, Cooked Hare Meat, Cooked Fish |
 | NPC | Cooked Hare Meat, Cooked Fish, Mistlands Feast | Cooked Hare Meat, Cooked Fish |

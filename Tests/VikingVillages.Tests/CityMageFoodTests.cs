@@ -114,7 +114,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void MagesTakeTheirOwnFood()
 		{
-			foreach (CityFood.Diet diet in new[] { CityFood.Diet.HarborFeast, CityFood.Diet.Harbor })
+			foreach (CityFood.Diet diet in new[] { CityFood.Diet.MistlandsFeast, CityFood.Diet.Mistlands })
 			{
 				Assert.Equal(2, CityRestock.Kept(CityFood.SeekerAspic, false, Day, AspicBurn, diet, true));
 				Assert.Equal(2, CityRestock.Kept(CityFood.Porridge, false, Day, PorridgeBurn, diet, true));
@@ -123,9 +123,9 @@ namespace VikingVillages.Tests
 				Assert.Equal(0, CityRestock.Kept(CityFood.CookedHareMeat, false, Day, 1200f, diet, true));
 				Assert.Equal(CityRestock.MeadKept, CityRestock.Kept(CityBrewing.HarborHealingMead, false, Day, 0f, diet, true));
 			}
-			Assert.Equal(0, CityRestock.Kept(CityFood.CookedSeekerMeat, false, Day, Day, CityFood.Diet.HarborFeast, true));
-			Assert.Equal(2, CityRestock.Kept(CityFood.CookedSeekerMeat, false, Day, Day, CityFood.Diet.Harbor, true));
-			Assert.Equal(1, CityRestock.Wanted(CityFood.SeekerAspic, false, Day, AspicBurn, 1, 10, CityFood.Diet.HarborFeast, true));
+			Assert.Equal(0, CityRestock.Kept(CityFood.CookedSeekerMeat, false, Day, Day, CityFood.Diet.MistlandsFeast, true));
+			Assert.Equal(2, CityRestock.Kept(CityFood.CookedSeekerMeat, false, Day, Day, CityFood.Diet.Mistlands, true));
+			Assert.Equal(1, CityRestock.Wanted(CityFood.SeekerAspic, false, Day, AspicBurn, 1, 10, CityFood.Diet.MistlandsFeast, true));
 			Assert.Equal(3, CityRestock.Kept("OnionSoup", false, Day, 1200f, CityFood.Diet.Feast, true));
 		}
 

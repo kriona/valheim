@@ -28,14 +28,14 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void EatsTheMistlandsFeast()
 		{
-			Assert.True(CityFood.InDiet(CityFood.MistlandsFeast, false, CityFood.Diet.HarborFeast));
-			Assert.True(CityFood.InDiet(CityFood.MistlandsFeast, true, CityFood.Diet.HarborFeast));
-			Assert.False(CityFood.InDiet(CityFood.MistlandsFeast, false, CityFood.Diet.Harbor));
+			Assert.True(CityFood.InDiet(CityFood.MistlandsFeast, false, CityFood.Diet.MistlandsFeast));
+			Assert.True(CityFood.InDiet(CityFood.MistlandsFeast, true, CityFood.Diet.MistlandsFeast));
+			Assert.False(CityFood.InDiet(CityFood.MistlandsFeast, false, CityFood.Diet.Mistlands));
 			Assert.False(CityFood.InDiet(CityFood.PlainsFeast, true, CityFood.Diet.Feast));
-			Assert.False(CityFood.InDiet(CityFood.PlainsFeast, false, CityFood.Diet.HarborFeast));
+			Assert.False(CityFood.InDiet(CityFood.PlainsFeast, false, CityFood.Diet.MistlandsFeast));
 			Assert.False(CityFood.InDiet(CityFood.MistlandsFeast, false, CityFood.Diet.Feast));
 			Assert.True(CityFood.DietFood(CityFood.MistlandsFeast));
-			Assert.Equal(20, CityFood.Eaten(CityFood.MistlandsFeast, 1f, 14, 6, 1800f, 3000f, CityFood.Diet.HarborFeast));
+			Assert.Equal(20, CityFood.Eaten(CityFood.MistlandsFeast, 1f, 14, 6, 1800f, 3000f, CityFood.Diet.MistlandsFeast));
 		}
 
 		/// <summary>
@@ -66,7 +66,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsNoDeerMeat()
 		{
-			foreach (CityFood.Diet diet in new[] { CityFood.Diet.Harbor, CityFood.Diet.HarborFeast })
+			foreach (CityFood.Diet diet in new[] { CityFood.Diet.Mistlands, CityFood.Diet.MistlandsFeast })
 			{
 				Assert.Equal(0, CityFood.DeerMeatKept(diet, CityFood.Level.Enough, 14));
 				Assert.Equal(0, CityFood.DeerMeatWanted(diet, 320, 14));
@@ -82,7 +82,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void LeavesMisthareSupremeForTheFeasts()
 		{
-			foreach (CityFood.Diet diet in new[] { CityFood.Diet.Harbor, CityFood.Diet.HarborFeast })
+			foreach (CityFood.Diet diet in new[] { CityFood.Diet.Mistlands, CityFood.Diet.MistlandsFeast })
 			{
 				Assert.False(CityFood.InDiet(CityFood.MisthareSupreme, false, diet));
 				Assert.False(CityFood.CityMeal(CityFood.MisthareSupreme, diet));
@@ -172,7 +172,7 @@ namespace VikingVillages.Tests
 				Assert.Null(CityChests.KeptBy(role, Item(plains, 10)));
 			}
 			Assert.Equal(CityFeasts.HarborKept, CityChests.Limit(role, CityChests.KeptBy(role, Item(CityFeasts.HarborItem, 5)), 32, 5));
-			Assert.Equal(CitySpice.Harbor.Stockpile, CityChests.Limit(role, CityChests.KeptBy(role, Item(ResourceBook.MistlandsSpice, 100)), 32, 100));
+			Assert.Equal(CitySpice.Mistlands.Stockpile, CityChests.Limit(role, CityChests.KeptBy(role, Item(ResourceBook.MistlandsSpice, 100)), 32, 100));
 		}
 
 		/// <summary>

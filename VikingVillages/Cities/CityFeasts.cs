@@ -100,7 +100,7 @@ namespace VikingVillages
 		/// A Plains city's feast, a harbor's, an Ashlands city's and a Deep North city's
 		/// </summary>
 		internal static readonly Kind Plains = new Kind(Item, CityFood.PlainsFeast, StartingFeasts);
-		internal static readonly Kind Harbor = new Kind(HarborItem, CityFood.MistlandsFeast, HarborStartingFeasts);
+		internal static readonly Kind Mistlands = new Kind(HarborItem, CityFood.MistlandsFeast, HarborStartingFeasts);
 		internal static readonly Kind Ashlands = new Kind(AshlandsItem, CityFood.AshlandsFeast, AshlandsStartingFeasts);
 		internal static readonly Kind DeepNorth = new Kind(DeepNorthItem, CityFood.DeepNorthFeast, DeepNorthStartingFeasts);
 
@@ -119,7 +119,7 @@ namespace VikingVillages
 			{
 				return(DeepNorth);
 			}
-			return((city == CityKind.Mistlands) ? Harbor : Plains);
+			return((city == CityKind.Mistlands) ? Mistlands : Plains);
 		}
 
 		/// <summary>
