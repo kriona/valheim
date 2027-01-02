@@ -51,6 +51,14 @@ namespace VikingVillages
 		internal const int BarleyLeast = 50;
 
 		/// <summary>
+		/// The onions a village that grows nothing buys for its own onion soup, and what each costs, in coins - a crop's
+		/// price, like barley's, so a soup made at home costs less than one bought
+		/// </summary>
+		internal const string Onion = "Onion";
+		private const string OnionSoup = "OnionSoup";
+		private const int OnionPrice = 2;
+
+		/// <summary>
 		/// What the goods a village pays with are worth, in coins each - by what they cost to get
 		/// </summary>
 		internal static readonly Dictionary<string, int> GoodsPrices = new Dictionary<string, int>
@@ -127,13 +135,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets what something a trip brings home costs - a food by what it feeds, anything else by its price as goods,
-		/// or a coin
+		/// Gets what something a trip brings home costs - a food by what it feeds, but an onion as a crop (see
+		/// OnionPrice), and anything else by its price as goods, or a coin
 		/// </summary>
 		/// <param name="item">Its prefab name</param>
 		/// <returns>The coins</returns>
 		internal static int PriceOf(string item)
 		{
+			if (item == Onion)
+			{
+				return(OnionPrice);
+			}
 			ItemDrop.ItemData.SharedData shared = SharedOf(item);
 			if (shared != null && shared.m_itemType == ItemDrop.ItemData.ItemType.Consumable && shared.m_food > 0f)
 			{
@@ -271,7 +283,8 @@ namespace VikingVillages
 		/// Works out what a village trading for food goes for - enough to leave its chests well stocked (see FoodWanted),
 		/// meals of its biome first, those it can't make itself ahead of the rest, then the ingredients its own
 		/// cauldron makes them from - as much as its coins, treasure and goods to spare pay for, those spent evenly among
-		/// the meals and what's left evenly among the ingredients (see PaidEvenly)
+		/// the meals and what's left evenly among the ingredients (see PaidEvenly). One that grows nothing goes for the
+		/// cheapest filling meals instead (see HungryBasket)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>What it goes for, each item and how many, none when it needs nothing or can't pay for any</returns>
@@ -288,6 +301,10 @@ namespace VikingVillages
 				return(basket);
 			}
 			int biome = VillageCooking.VillageBiome(village);
+			if (HungryVillages.GrowsNothing(village))
+			{
+				return(HungryBasket(village, wanted, biome));
+			}
 			HashSet<string> makes = Makes(village);
 			List<Recipe> meals = MealsOf(biome).OrderByDescending((Recipe recipe) => CantMake(recipe, makes) ? 1 : 0).ThenByDescending((Recipe recipe) => recipe.m_item.m_itemData.m_shared.m_food).Take(MealKinds).ToList();
 			if (meals.Count == 0)
@@ -535,8 +552,74 @@ namespace VikingVillages
 		/// <returns>The meals' recipes</returns>
 		private static List<Recipe> MealsOf(int biome)
 		{
+			return(CauldronMeals(biome).FindAll((Recipe recipe) => CropUse.IsBestFood(recipe.m_item.m_itemData.m_shared.m_food, biome)));
+		}
+
+		/// <summary>
+		/// Lists every meal a cauldron makes at the level a village's biome gives it
+		/// </summary>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>The meals' recipes</returns>
+		private static List<Recipe> CauldronMeals(int biome)
+		{
 			int level = VillageCooking.CauldronLevel(biome);
-			return(ObjectDB.instance.m_recipes.Where((Recipe recipe) => recipe != null && recipe.m_item != null && recipe.m_craftingStation != null && recipe.m_craftingStation.gameObject.name == VillageCooking.CauldronPrefab && recipe.m_minStationLevel <= Mathf.Max(1, level) && recipe.m_item.m_itemData.m_shared.m_food > 0f && CropUse.IsBestFood(recipe.m_item.m_itemData.m_shared.m_food, biome)).ToList());
+			return(ObjectDB.instance.m_recipes.Where((Recipe recipe) => recipe != null && recipe.m_item != null && recipe.m_craftingStation != null && recipe.m_craftingStation.gameObject.name == VillageCooking.CauldronPrefab && recipe.m_minStationLevel <= Mathf.Max(1, level) && recipe.m_item.m_itemData.m_shared.m_food > 0f).ToList());
+		}
+
+		/// <summary>
+		/// Works out what a village that grows nothing goes for (see HungryVillages) - its cauldron's cheapest filling
+		/// meals, and from the Mountains on the onions for its own cauldron's onion soup - as much as its purse pays for,
+		/// spent evenly among them (see PaidEvenly)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="wanted">How much food it goes for</param>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>What it goes for, each item and how many, none when it can't pay for any</returns>
+		private static List<KeyValuePair<string, int>> HungryBasket(Village village, int wanted, int biome)
+		{
+			List<Recipe> recipes = CauldronMeals(biome);
+			List<KeyValuePair<string, int>> basket = new List<KeyValuePair<string, int>>();
+			Recipe soup = recipes.Find((Recipe recipe) => recipe.m_item.gameObject.name == OnionSoup);
+			int onions = ((soup != null) ? soup.m_resources.Where((Piece.Requirement requirement) => requirement.m_resItem != null && requirement.m_resItem.gameObject.name == Onion).Sum((Piece.Requirement requirement) => requirement.m_amount) : 0);
+			int soups = 0;
+			if (biome >= ResourceBook.Mountain && onions > 0)
+			{
+				soups = HungryVillages.SoupsToMake(village.Eaters(), StaminaFoodHeld(village, onions), wanted);
+			}
+			List<string> meals = HungryVillages.CheapestFilling(recipes.ConvertAll((Recipe recipe) => new HungryVillages.Meal { Prefab = recipe.m_item.gameObject.name, Health = recipe.m_item.m_itemData.m_shared.m_food, Price = PriceOf(recipe.m_item.gameObject.name) }), MealKinds);
+			Share(basket, meals, wanted - soups);
+			if (soups > 0)
+			{
+				basket.Add(new KeyValuePair<string, int>(Onion, soups * onions));
+			}
+			return(PaidEvenly(basket, Purse(village), PriceOf));
+		}
+
+		/// <summary>
+		/// Counts the stamina foods a village's chests hold, its onions counted as the soups they make
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="onionsEach">How many onions a soup takes</param>
+		/// <returns>How many</returns>
+		private static int StaminaFoodHeld(Village village, int onionsEach)
+		{
+			int held = 0;
+			int onions = 0;
+			foreach (Container chest in VillageLife.VillageChests(village))
+			{
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					if (item.m_dropPrefab != null && item.m_dropPrefab.name == Onion)
+					{
+						onions += item.m_stack;
+					}
+					else if (VikingFood.IsStaminaFood(item))
+					{
+						held += item.m_stack;
+					}
+				}
+			}
+			return(held + onions / onionsEach);
 		}
 
 		/// <summary>
