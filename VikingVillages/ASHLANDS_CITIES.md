@@ -159,7 +159,7 @@ Asksvin hides pay for it. Hunting only the meat the city needs brings about 59 h
 In the order to build it:
 
 1. **An Ashlands kind of city** (built): `CityKind.Ashlands`, with its professions, names and Watch
-2. **Diets and cooking:** the diets, feast, mages' food, the Dvergr's asksvin tails and the stockpile, with their chests and signs. `CityFood` and `HarborMageFood` only know the Plains and the harbor
+2. **Diets and cooking** (built): see [An Ashlands City's Food](CITYFOOD.md#an-ashlands-citys-food) in CITYFOOD.md
 3. **Crops inside the walls:** onions under the dome, which `Crops.GrowsOn` takes no account of, and vines, which only villages plant today
 4. **Foraging** for fiddleheads and smoke puffs as a city's quest
 5. **Hunts** for asksvin tails and volture meat, each by how short it is

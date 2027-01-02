@@ -12,7 +12,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a food chest in the viking's own home it restocks from - in a city, the nearest one food and mead are
 		/// delivered to or from (see CityRestock.RestocksFrom) that holds something the viking is short of. A harbor's mage
-		/// restocks from the Cookhouse's chest of its eitr food too, wherever it lives (see HarborMageFood)
+		/// restocks from the Cookhouse's chest of its eitr food too, wherever it lives (see CityMageFood)
 		/// </summary>
 		/// <returns>The chest, or null when the viking isn't a city's or is short of nothing those chests hold</returns>
 		private Container FindRestockChest()
@@ -22,13 +22,13 @@ namespace VikingVillages
 				return(null);
 			}
 			bool npc = NPCDiet();
-			bool harborMage = (EatsAsMage() && CityKind.IsHarbor(village));
+			bool eitrFed = (EatsAsMage() && CityMageFood.FoodsOf(CityKind.BaseOf(village)).Length > 0);
 			Container nearest = null;
 			float nearestDistance = float.MaxValue;
 			foreach (Container chest in UsableChests())
 			{
 				string role = CityChests.RoleNameOf(chest);
-				bool mages = (harborMage && role == HarborMageFood.Chest && CityReaches(chest.transform.position));
+				bool mages = (eitrFed && role == CityMageFood.Chest && CityReaches(chest.transform.position));
 				bool own = (CityRestock.RestocksFrom(role) && Village.InHouse(home, chest.transform.position, DeliveryHousePadding));
 				if (!(mages || own) || Avoided(chest.m_nview.GetZDO().m_uid))
 				{

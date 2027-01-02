@@ -60,6 +60,18 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What the signs call the chests of an Ashlands city's buildings that keep other things than a Plains city's, those
+		/// a Plains city has none of last (see CityChests.AshlandsRoles), null for a chest it has no use for
+		/// </summary>
+		internal static readonly Dictionary<string, string[]> AshlandsNames = new Dictionary<string, string[]>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			{ "Bakery", new[] { "Cloudberries", "Vineberries", "Feasts", null, "Wood", "Misc", null } },
+			{ "Cookhouse", new[] { "Onions", "Onion Soup", "Pantry", "Raw Asksvin Tails", "Cooked Asksvin Tails", "Wood", "Misc", "Sap", "Mushrooms" } },
+			{ CityHomes.SmithName, new[] { "Ore", "Metal", "Wood", "Hides", "Misc", "Asksvin Hides" } },
+			{ CityDesigns.BarracksName, new[] { "Weapons", "Arrows", "Basic Arrows", "Onion Soup", "Cooked Asksvin Tails", "Cooked Volture Meat", "Meads", "Mixed Food" } }
+		};
+
+		/// <summary>
 		/// Gets what the signs call a building's chests in a kind of city
 		/// </summary>
 		/// <param name="building">The building, as Names has it</param>
@@ -68,6 +80,10 @@ namespace VikingVillages
 		internal static string[] NamesFor(string building, CityKind city)
 		{
 			Dictionary<string, string[]> own = ((city == CityKind.Harbor) ? HarborNames : Names);
+			if (city == CityKind.Ashlands)
+			{
+				own = AshlandsNames;
+			}
 			return(own.TryGetValue(building, out string[] names) ? names : Names[building]);
 		}
 

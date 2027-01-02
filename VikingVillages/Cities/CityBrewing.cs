@@ -39,6 +39,7 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly string[] PlainsMeads = { HealingMead, StaminaMead, PoisonMead };
 		private static readonly string[] HarborMeads = { HarborHealingMead, StaminaMead };
+		private static readonly string[] AshlandsMeads = { StaminaMead };
 
 		/// <summary>
 		/// The poison resistance mead, kept in the Brewery for the city's Vikings to take on quests (see
@@ -66,12 +67,17 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the meads a city's Brewer makes - a Plains city's medium healing and stamina meads and poison resistance
-		/// mead, or a harbor's major healing mead and medium stamina mead
+		/// mead, a harbor's major healing mead and medium stamina mead, or an Ashlands city's medium stamina mead alone, as it
+		/// has no blood clots or royal jelly and buys its major healing mead
 		/// </summary>
 		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
 		/// <returns>The meads' prefab names</returns>
 		internal static string[] MadeIn(CityKind city)
 		{
+			if (city == CityKind.Ashlands)
+			{
+				return(AshlandsMeads);
+			}
 			return((city == CityKind.Harbor) ? HarborMeads : PlainsMeads);
 		}
 
@@ -86,14 +92,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the mead base a new city's fermenter starts with - healing and stamina in turn
+		/// Works out the mead base a new city's fermenter starts with - healing and stamina in turn, or only stamina in an
+		/// Ashlands city
 		/// </summary>
 		/// <param name="index">The fermenter's place among the Brewery's, from 0</param>
 		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
 		/// <returns>The mead base's prefab name</returns>
 		internal static string StartBase(int index, CityKind city)
 		{
-			return(BaseOf(MadeIn(city)[index % StartBases]));
+			string[] meads = MadeIn(city);
+			return(BaseOf(meads[index % System.Math.Min(StartBases, meads.Length)]));
 		}
 
 		/// <summary>

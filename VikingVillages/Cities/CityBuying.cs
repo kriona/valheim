@@ -19,11 +19,12 @@ namespace VikingVillages
 		internal const int LowRound = 3;
 
 		/// <summary>
-		/// The food a Plains city's and a harbor's Merchant buys from players while the city is low on food (see FoodBuys) -
-		/// the city's own meals that have a price among the traders' wares (see CityFood)
+		/// The food each kind of city's Merchant buys from players while the city is low on food (see FoodBuys) - the city's
+		/// own meals that have a price among the traders' wares (see CityFood)
 		/// </summary>
 		internal static readonly string[] Foods = { "Bread", "CookedLoxMeat", "OnionSoup" };
 		internal static readonly string[] HarborFoods = { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish };
+		internal static readonly string[] AshlandsFoods = { CityFood.CookedAsksvin, CityFood.CookedVolture, CityFood.OnionSoup };
 
 		/// <summary>
 		/// Gets the food a city's Merchant buys from players while the city is low on food
@@ -32,6 +33,10 @@ namespace VikingVillages
 		/// <returns>The foods' prefab names, only read</returns>
 		internal static string[] FoodsOf(CityKind city)
 		{
+			if (city == CityKind.Ashlands)
+			{
+				return(AshlandsFoods);
+			}
 			return((city == CityKind.Harbor) ? HarborFoods : Foods);
 		}
 
@@ -58,10 +63,12 @@ namespace VikingVillages
 		/// <summary>
 		/// What a Plains city's cooks make its meals from, besides the cloudberries its vikings eat as they are (see
 		/// CityFood.DietFood) - onions for the soup, lox and deer meat to cook, and the barley and its flour for the bread.
-		/// A harbor's cook seeker meat, hare meat and fish, and its feasts take barley and carrots
+		/// A harbor's cook seeker meat, hare meat and fish, and its feasts take barley and carrots. An Ashlands city's cook
+		/// asksvin tails and volture meat and make soup of onions, which its feasts take too with vineberries
 		/// </summary>
 		internal static readonly string[] CookedFrom = { "Onion", "LoxMeat", CityFood.DeerMeat, "Barley", "BarleyFlour" };
 		internal static readonly string[] HarborCookedFrom = { CityFood.SeekerMeat, CityFood.HareMeat, CityFood.RawFish, "Barley", HarborSupplies.Carrot };
+		internal static readonly string[] AshlandsCookedFrom = { "Onion", CityFood.AsksvinTail, CityFood.VoltureMeat, CityFood.Vineberry };
 
 		/// <summary>
 		/// Checks whether a city's cooks make its meals from an item
@@ -71,7 +78,12 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		private static bool Cooks(string prefab, CityKind city)
 		{
-			return(System.Array.IndexOf(((city == CityKind.Harbor) ? HarborCookedFrom : CookedFrom), prefab) >= 0);
+			string[] from = ((city == CityKind.Harbor) ? HarborCookedFrom : CookedFrom);
+			if (city == CityKind.Ashlands)
+			{
+				from = AshlandsCookedFrom;
+			}
+			return(System.Array.IndexOf(from, prefab) >= 0);
 		}
 
 		/// <summary>

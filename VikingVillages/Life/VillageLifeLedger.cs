@@ -103,7 +103,11 @@ namespace VikingVillages
 			CityFood.CountDiets(village, out int dietPCs, out int dietNPCs);
 			CountDiet(village, chests, ledger, servings, dietPCs, dietNPCs);
 			CityLedger.Add(ledger.HeldBack, CityFood.CookedDeerMeat, CityFood.DeerMeatKept(ledger.Diet, ((previous != null) ? previous.Food : CityFood.Level.Enough), dietPCs));
-			CityLedger.Add(ledger.HeldBack, CityFood.CookedHareMeat, CityFood.HareMeatKept(ledger.Diet, dietPCs));
+			string sharedStock = CityFood.SharedStock(CityKind.BaseOf(village));
+			if (sharedStock != null)
+			{
+				CityLedger.Add(ledger.HeldBack, sharedStock, CityFood.SharedStockKept(ledger.Diet, dietPCs));
+			}
 			foreach (string plant in CityNeeds.Foraged)
 			{
 				ledger.Kept[plant] = (CityNeeds.Forages(CityKind.BaseOf(village.Zdo), plant) ? CityNeeds.KeptLimit(chests, plant) : 0);
@@ -119,7 +123,7 @@ namespace VikingVillages
 			}
 			CountMageFoodRoom(village, chests, ledger);
 			bool known = (previous != null && previous.FoodCounted);
-			ledger.FoodCounted = CityFood.CountFood(village, chests, ledger.Carried, servings, CityFood.HareMeatStockpiled(ledger), ledger.Diet, known, (known ? previous.Food : CityFood.Level.Enough), out ledger.Food, out ledger.FoodCount, out ledger.PCFoodLeft);
+			ledger.FoodCounted = CityFood.CountFood(village, chests, ledger.Carried, servings, CityFood.SharedStockHeld(ledger), ledger.Diet, known, (known ? previous.Food : CityFood.Level.Enough), out ledger.Food, out ledger.FoodCount, out ledger.PCFoodLeft);
 			if (!ledger.FoodCounted && known)
 			{
 				ledger.FoodCounted = true;
@@ -130,39 +134,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts how much more of each of its mages' eitr foods a harbor has room for, for its ledger - what's kept for its
-		/// mages, and the porridge its feasts take (see HarborMageFood.Room)
+		/// Counts how much more of each of its mages' eitr foods a city has room for, for its ledger - what's kept for its
+		/// mages, and the porridge a harbor's feasts take (see CityMageFood.Room)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="chests">Its chests</param>
 		/// <param name="ledger">The ledger, with the room of each food's chest counted, which is set to the room for it</param>
 		private static void CountMageFoodRoom(Village village, List<Container> chests, CityLedger ledger)
 		{
-			if (!CityKind.IsHarbor(village))
-			{
-				return;
-			}
+			CityKind city = CityKind.BaseOf(village);
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
 			int mages = village.Mages();
-			foreach (string food in HarborMageFood.Foods)
+			foreach (string food in CityMageFood.FoodsOf(city))
 			{
 				if (ledger.Room.TryGetValue(food, out int room))
 				{
-					int kept = HarborMageFood.Kept(food, mages, dayLength, CityFood.BurnTime(food));
-					ledger.Room[food] = HarborMageFood.Room(room, kept, HeldForMages(food, chests), ((food == CityFood.Porridge) ? FeastChestShort(food, chests) : 0));
+					int kept = CityMageFood.Kept(food, mages, dayLength, CityFood.BurnTime(food));
+					ledger.Room[food] = CityMageFood.Room(room, kept, HeldForMages(food, chests), ((food == CityMageFood.ForFeasts(city)) ? FeastChestShort(food, chests) : 0));
 				}
 			}
 		}
 
 		/// <summary>
-		/// Counts how many of a food the chest of a harbor's mages' eitr food holds
+		/// Counts how many of a food the chest of a city's mages' eitr food holds
 		/// </summary>
 		/// <param name="food">The food's prefab name</param>
-		/// <param name="chests">The harbor's chests</param>
+		/// <param name="chests">The city's chests</param>
 		/// <returns>How many, 0 when the chest isn't among them</returns>
 		private static int HeldForMages(string food, List<Container> chests)
 		{
-			Container store = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == HarborMageFood.Chest);
+			Container store = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == CityMageFood.Chest);
 			return((store != null) ? CityChests.Held(store, food) : 0);
 		}
 
@@ -244,7 +245,7 @@ namespace VikingVillages
 			}
 			dietCalls.Remove(city);
 			ledger.Diet = next;
-			string name = (CityFood.OnFeasts(next) ? "feast" : (CityKind.IsHarbor(village) ? "hare" : "deer"));
+			string name = (CityFood.OnFeasts(next) ? "feast" : CityFood.NameWithoutFeasts(CityFood.CityOf(next)));
 			TestLog.Count("City", "Changes to the " + name + " diet");
 			Plugin.Log.LogInfo("City: the city at " + Coords.Of(village.Farm) + " goes on the " + name + " diet, with " + servings + " servings of its feasts, " + perDay + " eaten a day, and " + spice + " spice");
 		}

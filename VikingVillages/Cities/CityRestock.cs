@@ -30,7 +30,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many of an item a viking keeps - a day's worth of each food of its diet, eating each again once
-		/// it's 60% worn off (see CityFood.MealsPerDay), MeadKept healing meads, medium ones or in a harbor major ones, and
+		/// it's 60% worn off (see CityFood.MealsPerDay), MeadKept healing meads, medium ones in a Plains city and major ones in any other, and
 		/// StaminaMeadKept medium stamina meads
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
@@ -38,12 +38,12 @@ namespace VikingVillages
 		/// <param name="dayLength">How long a day lasts, in seconds</param>
 		/// <param name="burnTime">How long the item lasts as a food, in seconds, or 0 for one that isn't a food</param>
 		/// <param name="diet">The city's diet</param>
-		/// <param name="mage">Whether it's a mage, who in a harbor keeps a mage's foods instead (see HarborMageFood.Takes)</param>
+		/// <param name="mage">Whether it's a mage, who past the Plains keeps a mage's foods instead (see CityMageFood.Takes)</param>
 		/// <returns>How many, 0 for anything it doesn't keep</returns>
 		internal static int Kept(string prefab, bool npc, float dayLength, float burnTime, CityFood.Diet diet, bool mage = false)
 		{
-			bool harbor = CityFood.OnHarborDiet(diet);
-			if (prefab == (harbor ? CityBrewing.HarborHealingMead : CityBrewing.HealingMead))
+			bool plains = CityFood.OnPlainsDiet(diet);
+			if (prefab == (plains ? CityBrewing.HealingMead : CityBrewing.HarborHealingMead))
 			{
 				return(MeadKept);
 			}
@@ -51,7 +51,7 @@ namespace VikingVillages
 			{
 				return(StaminaMeadKept);
 			}
-			bool eats = ((mage && harbor) ? HarborMageFood.Takes(prefab, diet) : CityFood.InDiet(prefab, npc, diet));
+			bool eats = ((mage && !plains) ? CityMageFood.Takes(prefab, diet) : CityFood.InDiet(prefab, npc, diet));
 			return(eats ? UnityEngine.Mathf.CeilToInt(CityFood.MealsPerDay(dayLength, new[] { burnTime })) : 0);
 		}
 

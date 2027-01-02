@@ -47,12 +47,13 @@ namespace VikingVillages
 		/// <summary>
 		/// What's brought, Each of every one - cooked lox meat, cooked deer meat, bread, and the city's medium healing and
 		/// stamina meads - and on the feast diet, whose deer meat is the city's stockpile, onion soup in place of the deer
-		/// meat. A harbor's Vikings bring cooked seeker meat, hare meat and fish with major healing and medium stamina meads
-		/// on either of its diets
+		/// meat. A harbor's Vikings bring cooked seeker meat, hare meat and fish, and an Ashlands city's cooked asksvin tails,
+		/// volture meat and onion soup, with major healing and medium stamina meads on either of their diets
 		/// </summary>
 		private static readonly string[] DeerItems = { "CookedLoxMeat", CityFood.CookedDeerMeat, "Bread", "MeadHealthMedium", "MeadStaminaMedium" };
 		private static readonly string[] FeastItems = { "CookedLoxMeat", "OnionSoup", "Bread", "MeadHealthMedium", "MeadStaminaMedium" };
 		private static readonly string[] HarborItems = { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish, CityBrewing.HarborHealingMead, CityBrewing.StaminaMead };
+		private static readonly string[] AshlandsItems = { CityFood.CookedAsksvin, CityFood.CookedVolture, CityFood.OnionSoup, CityBrewing.HarborHealingMead, CityBrewing.StaminaMead };
 		internal const int Each = 2;
 
 		/// <summary>
@@ -62,9 +63,9 @@ namespace VikingVillages
 		/// <returns>The items' prefab names, only read</returns>
 		internal static string[] Items(CityFood.Diet diet)
 		{
-			if (CityFood.OnHarborDiet(diet))
+			if (!CityFood.OnPlainsDiet(diet))
 			{
-				return(HarborItems);
+				return((CityFood.CityOf(diet) == CityKind.Ashlands) ? AshlandsItems : HarborItems);
 			}
 			return(CityFood.OnFeasts(diet) ? FeastItems : DeerItems);
 		}

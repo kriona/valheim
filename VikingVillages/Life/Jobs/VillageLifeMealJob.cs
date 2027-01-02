@@ -164,7 +164,7 @@ namespace VikingVillages
 			string lacking = null;
 			float lackingFood = 0f;
 			List<string> foodMisses = (noteMiss ? new List<string>() : null);
-			string first = FirstEitrFood(chests);
+			string first = (city ? FirstFood(chests) : null);
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
 				ItemDrop baked = ((oven != null && !IsMeal(recipe)) ? BakedFrom(recipe, oven) : null);
@@ -178,7 +178,7 @@ namespace VikingVillages
 				ItemDrop.ItemData.SharedData food = feast ?? ((baked != null) ? baked.m_itemData.m_shared : recipe.m_item.m_itemData.m_shared);
 				string prefab = recipe.m_item.gameObject.name;
 				string made = ((baked != null) ? baked.gameObject.name : prefab);
-				float feeds = VikingFood.Feeds(food) + ((made == first) ? HarborMageFood.FirstFeeds : 0f);
+				float feeds = VikingFood.Feeds(food) + CityMageFood.ExtraFeeds(made, first, CityKind.BaseOf(village));
 				// A city's Chef and Baker make only their own foods, while the city's Make order for each is open
 				if (city)
 				{
@@ -203,12 +203,12 @@ namespace VikingVillages
 						}
 						continue;
 					}
-					int jelly = LeftForFeasts(made, HarborMines.RoyalJelly, chests);
-					if (jelly > 0 && Stored(HarborMines.RoyalJelly, chests) - AmountIn(recipe, HarborMines.RoyalJelly) < jelly)
+					string feasts = FeastsTake(recipe, made, chests);
+					if (feasts != null)
 					{
 						if (foodMisses != null)
 						{
-							foodMisses.Add(made + ": the feasts take its " + HarborMines.RoyalJelly);
+							foodMisses.Add(made + ": the feasts take its " + feasts);
 						}
 						continue;
 					}
@@ -288,21 +288,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks which of a harbor's eitr foods its Chef makes first (see HarborMageFood.First)
+		/// Picks which food a city's Chef makes first, for its feasts or mages (see CityMageFood.First)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
-		/// <returns>The food's prefab name, or null outside a harbor</returns>
-		private string FirstEitrFood(List<Container> chests)
+		/// <returns>The food's prefab name, or null in a Plains city</returns>
+		private string FirstFood(List<Container> chests)
 		{
-			if (!CityKind.IsHarbor(village))
-			{
-				return(null);
-			}
-			return(HarborMageFood.First(FeastPorridgeShort(chests), MageFoodDays(CityFood.SeekerAspic, chests), MageFoodDays(CityFood.Porridge, chests)));
+			CityKind city = CityKind.BaseOf(village);
+			string forFeasts = CityMageFood.ForFeasts(city);
+			int feastShort = ((forFeasts != null) ? FeastShort(forFeasts, chests) : 0);
+			return(CityMageFood.First(city, feastShort, (string food) => MageFoodDays(food, chests)));
 		}
 
 		/// <summary>
-		/// Works out how many days what a harbor keeps of an eitr food for its mages lasts them, with none to put away
+		/// Works out how many days what a city keeps of an eitr food for its mages lasts them, with none to put away
 		/// </summary>
 		/// <param name="food">The food's prefab name</param>
 		/// <param name="chests">The village's chests the viking may use</param>
@@ -310,34 +309,69 @@ namespace VikingVillages
 		private float MageFoodDays(string food, List<Container> chests)
 		{
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
-			return(CityFood.Days(HeldForMages(food, chests), HarborMageFood.Eaten(food, 1f, village.Mages(), dayLength, CityFood.BurnTime(food))));
+			return(CityFood.Days(HeldForMages(food, chests), CityMageFood.Eaten(food, 1f, village.Mages(), dayLength, CityFood.BurnTime(food))));
 		}
 
 		/// <summary>
-		/// Counts how much porridge a harbor's chest of feasts lacks past what the viking carries to put away
+		/// Counts how much of a food a city's chest of feasts lacks past what the viking carries to put away
 		/// </summary>
+		/// <param name="food">The food's prefab name</param>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <returns>How much</returns>
-		private int FeastPorridgeShort(List<Container> chests)
+		private int FeastShort(string food, List<Container> chests)
 		{
-			return(Mathf.Max(0, FeastChestShort(CityFood.Porridge, chests) - CarriedLootOf(CityFood.Porridge)));
+			return(Mathf.Max(0, FeastChestShort(food, chests) - CarriedLootOf(food)));
 		}
 
 		/// <summary>
-		/// Works out how much of an ingredient a harbor's Chef leaves for the feasts' porridge when making a food (see
-		/// HarborMageFood.LeftForFeasts)
+		/// Finds an ingredient a city's Chef would take from its feasts by making a mage's food, leaving less of it than
+		/// the feasts still to be made take (see CityMageFood.LeftForFeasts)
 		/// </summary>
-		/// <param name="food">The prefab name of the food it makes</param>
+		/// <param name="recipe">The recipe</param>
+		/// <param name="made">The prefab name of the food it makes</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>The ingredient's prefab name, or null when the feasts go short of none</returns>
+		private string FeastsTake(Recipe recipe, string made, List<Container> chests)
+		{
+			if (!CityMageFood.LeavesForFeasts(made, CityKind.BaseOf(village)))
+			{
+				return(null);
+			}
+			foreach (Piece.Requirement requirement in recipe.m_resources)
+			{
+				if (requirement.m_resItem == null)
+				{
+					continue;
+				}
+				string ingredient = requirement.m_resItem.gameObject.name;
+				int left = LeftForFeasts(made, ingredient, chests);
+				if (left > 0 && Stored(ingredient, chests) - AmountIn(recipe, ingredient) < left)
+				{
+					return(ingredient);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Works out how much of an ingredient a city's Chef leaves for its feasts when making a food (see
+		/// CityMageFood.LeftForFeasts)
+		/// </summary>
+		/// <param name="made">The prefab name of the food it makes</param>
 		/// <param name="ingredient">The ingredient's prefab name</param>
 		/// <param name="chests">The village's chests the viking may use</param>
-		/// <returns>How much, 0 outside a harbor</returns>
-		private int LeftForFeasts(string food, string ingredient, List<Container> chests)
+		/// <returns>How much, 0 for any but a mage's food</returns>
+		private int LeftForFeasts(string made, string ingredient, List<Container> chests)
 		{
-			if (food != CityFood.SeekerAspic || !CityKind.IsHarbor(village))
+			CityKind city = CityKind.BaseOf(village);
+			if (!CityMageFood.LeavesForFeasts(made, city))
 			{
 				return(0);
 			}
-			return(HarborMageFood.LeftForFeasts(food, ingredient, FeastPorridgeShort(chests), AmountIn(CraftRecipe(CityFood.Porridge), HarborMines.RoyalJelly)));
+			string forFeasts = CityMageFood.ForFeasts(city);
+			string feast = CityFeasts.Of(village).Item;
+			Recipe food = CraftRecipe(forFeasts);
+			return(CityMageFood.LeftForFeasts(FeastShort(forFeasts, chests), AmountIn(food, ingredient), ((food != null) ? food.m_amount : 1), FeastShort(feast, chests), AmountIn(CraftRecipe(feast), ingredient)));
 		}
 
 		/// <summary>

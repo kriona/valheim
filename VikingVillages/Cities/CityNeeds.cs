@@ -77,10 +77,10 @@ namespace VikingVillages
 		internal static readonly string[] Foraged = { QuestLoot.JotunPuffs, QuestLoot.Magecap, CityFood.Cloudberry, "Raspberry", "Dandelion" };
 
 		/// <summary>
-		/// How few cloudberries send a harbor's Foragers to the Plains for more, 3 batches of stamina mead - the only thing
-		/// it uses them for, so its Foragers stay in the Mistlands until then
+		/// How few cloudberries send the Foragers of a city past the Plains there for more, 3 batches of stamina mead - the
+		/// only thing it uses them for, so they stay in its biome until then
 		/// </summary>
-		internal const int HarborCloudberriesLow = 30;
+		internal const int CloudberriesLow = 30;
 
 		/// <summary>
 		/// Checks whether a kind of city's Foragers go on quests for a plant - for the Mistlands' mushrooms only a
@@ -110,10 +110,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the plants a city's Foragers go on quests for that the chests keeping them have room for, past what the
 		/// city already has of them lying about or carried and what its quests are bringing home, each with how many more
-		/// they take - only when that's worth a forage (see LeastHaul and ForageRoom), and a harbor's cloudberries only once
-		/// it's low on them (see HarborCloudberriesLow). The cloudberries the Baker has delivered are left out of both, since
-		/// the Foragers bring theirs to the Bakery (see KeptLimit). A city's Foragers pick nothing wild at home (see
-		/// CityChores.PicksWild), so past the beehives and a harbor's sap these quests are all their work
+		/// they take - only when that's worth a forage (see LeastHaul and ForageRoom), and past the Plains,
+		/// cloudberries only once it's low on them (see CloudberriesLow). The cloudberries the Baker has delivered are left
+		/// out of both, since the Foragers bring theirs to the Bakery (see KeptLimit). A city's Foragers pick nothing wild
+		/// at home (see CityChores.PicksWild), so past the beehives and a harbor's sap these quests are all their work
 		/// </summary>
 		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
 		/// <returns>Each plant and how many more its chests take, in the order they're gone for</returns>
@@ -127,7 +127,7 @@ namespace VikingVillages
 			foreach (string item in Foraged)
 			{
 				int held = ledger.Usable(item) + CityLedger.Get(ledger.OnTheWay, item);
-				if (item == CityFood.Cloudberry && held >= HarborCloudberriesLow && CityFood.OnHarborDiet(ledger.Diet))
+				if (item == CityFood.Cloudberry && held >= CloudberriesLow && !CityFood.OnPlainsDiet(ledger.Diet))
 				{
 					continue;
 				}

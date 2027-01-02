@@ -528,7 +528,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What a harbor's chests start with where it isn't a Plains city's items with the harbor's food in their place (see
-		/// InHarbor), by their roles' names - its feasts, 2 stacks of raw fish, 3 days of cooked hare meat for those outside
+		/// InCity), by their roles' names - its feasts, 2 stacks of raw fish, 3 days of cooked hare meat for those outside
 		/// the barracks, the mages' eitr food beside the Cookhouse's wood, the first grappling hooks, the spare fishing rods
 		/// and all the bait it keeps, a stack of each of its mead ingredients but 2 of royal jelly, which its feasts and
 		/// mages take too, and nothing in place of the flour and the lox meat for pies
@@ -540,51 +540,88 @@ namespace VikingVillages
 			{ "Bakery:6", new Entry[0] },
 			{ "Cookhouse:0", new[] { S(CityFood.RawFish, 2) } },
 			{ CityFood.PantryChest, new[] { F(CityFood.CookedHareMeat, OthersPCs, OthersNPCs).For(CityFood.CookedHareMeat, CityKind.Harbor) } },
-			{ HarborMageFood.Chest, new[] { N("Wood", 50), N(CityFood.SeekerAspic, HarborMageFood.StartingAspic), N(CityFood.Porridge, HarborMageFood.StartingPorridge) } },
+			{ CityMageFood.Chest, new[] { N("Wood", 50), N(CityFood.SeekerAspic, CityMageFood.StartingAspic), N(CityFood.Porridge, CityMageFood.StartingPorridge) } },
 			{ CityChests.ToolChest, new[] { N(VikingGear.HookPrefab, HookRules.Starting), N(HarborFishing.Rod, CityChests.RodsKept), N(HarborSupplies.Bait, HarborSupplies.FromHaldor.Kept) } },
 			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 1) } },
 			{ "Brewery:1", new[] { S(HarborMines.BloodClot, 1), S(HarborMines.RoyalJelly, 2), S("MushroomYellow", 1), S(CityCrafts.CrownIngredient, 1) } }
 		};
 
 		/// <summary>
-		/// Works out what a chest starts with in a harbor - its own there (see HarborEntries), or a Plains city's items with
-		/// the harbor's food and mead in place of the Plains city's (see CityFood.InPlaceOf), without the cloudberries for
-		/// those who live there, and in a tavern cooked hare meat too, which its NPC vikings eat
+		/// What an Ashlands city's chests start with where it isn't a Plains city's items with the city's food in their
+		/// place (see InCity), by their roles' names - its feasts, 3 stacks of vineberries, 2 of onions, 3 days of onion
+		/// soup for those outside the barracks with its whole stockpile of it, 3 days of cooked volture meat, the mages'
+		/// eitr food beside the Cookhouse's wood, all the sap, magecaps and jotun puffs it keeps and a few days of
+		/// fiddleheads and smoke puffs, a stack of each thing its stamina mead takes, and nothing in place of the lox meat
+		/// for pies
+		/// </summary>
+		private static readonly Dictionary<string, Entry[]> AshlandsEntries = new Dictionary<string, Entry[]>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			{ CityFeasts.Chest, new[] { N(CityFeasts.AshlandsItem, CityFeasts.Ashlands.Starting) } },
+			{ "Bakery:1", new[] { S(CityFood.Vineberry, 3) } },
+			{ "Bakery:6", new Entry[0] },
+			{ "Cookhouse:1", new[] { F(CityFood.OnionSoup, OthersPCs, OthersNPCs).For(CityFood.OnionSoup, CityKind.Ashlands), N(CityFood.OnionSoup, AshlandsStartingSoup()) } },
+			{ CityFood.PantryChest, new[] { F(CityFood.CookedVolture, OthersPCs, OthersNPCs).For(CityFood.CookedVolture, CityKind.Ashlands) } },
+			{ CityMageFood.Chest, new[] { N("Wood", 50), N(CityFood.BerryBroth, CityMageFood.StartingBroth), N(CityFood.MarinatedGreens, CityMageFood.StartingGreens) } },
+			{ CityChests.SapChest, new[] { N(SapExtractors.Sap, AshlandsSupplies.SapKept) } },
+			{ CityChests.MushroomChest, new[] { N(CityFood.Fiddlehead, 100), N(CityFood.SmokePuff, 50), N(QuestLoot.Magecap, AshlandsSupplies.MagecapsKept), N(QuestLoot.JotunPuffs, AshlandsSupplies.JotunPuffsKept) } },
+			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 1) } },
+			{ "Brewery:1", new[] { S("MushroomYellow", 1), S(CityCrafts.CrownIngredient, 1) } }
+		};
+
+		/// <summary>
+		/// Works out the onion soup an Ashlands city starts with in its stockpile (see CityFood.SharedStockKept), for a PC
+		/// Jarl
+		/// </summary>
+		/// <returns>How much</returns>
+		private static int AshlandsStartingSoup()
+		{
+			CityFood.CountDiets(CityKind.Ashlands, false, out int pcs, out int _);
+			return(CityFood.SharedStockKept(CityFood.Diet.AshlandsFeast, pcs));
+		}
+
+		/// <summary>
+		/// Works out what a chest starts with in a kind of city past the Plains - its own there (see HarborEntries and
+		/// AshlandsEntries), or a Plains city's items with the city's food and mead in place of the Plains city's (see
+		/// CityFood.InPlaceOf), without the cloudberries for those who live there, and in a tavern the meat its NPC vikings
+		/// eat too
 		/// </summary>
 		/// <param name="chest">The chest</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
 		/// <returns>The entries</returns>
-		private static List<Entry> InHarbor(Chest chest)
+		private static List<Entry> InCity(Chest chest, CityKind city)
 		{
+			bool ashlands = (city == CityKind.Ashlands);
 			List<Entry> entries = new List<Entry>();
-			if (chest.Role != null && HarborEntries.TryGetValue(chest.Role, out Entry[] own))
+			if (chest.Role != null && (ashlands ? AshlandsEntries : HarborEntries).TryGetValue(chest.Role, out Entry[] own))
 			{
 				entries.AddRange(own);
 				return(entries);
 			}
 			foreach (Entry entry in chest.Entries)
 			{
-				string item = CityFood.InPlaceOf(entry.Item, CityKind.Harbor);
+				string item = CityFood.InPlaceOf(entry.Item, city);
 				if (item != null && !(entry.Household && item == CityFood.Cloudberry))
 				{
-					entries.Add(entry.For(item, CityKind.Harbor));
+					entries.Add(entry.For(item, city));
 				}
 			}
 			if (chest.Role == CityDesigns.TavernName + ":0")
 			{
-				entries.Add(F(CityFood.CookedHareMeat, 0, TavernNPCs).For(CityFood.CookedHareMeat, CityKind.Harbor));
+				string meat = (ashlands ? CityFood.CookedAsksvin : CityFood.CookedHareMeat);
+				entries.Add(F(meat, 0, TavernNPCs).For(meat, city));
 			}
 			return(entries);
 		}
 
 		/// <summary>
-		/// Lists all a chest starts with in a kind of city - its own entries, or in a harbor the harbor's (see InHarbor)
+		/// Lists all a chest starts with in a kind of city - its own entries, or past the Plains the city's (see InCity)
 		/// </summary>
 		/// <param name="kind">The kind of city</param>
 		/// <param name="chest">The chest</param>
 		/// <returns>The entries</returns>
 		internal static List<Entry> EntriesFor(CityKind kind, Chest chest)
 		{
-			return((kind.Id == CityKind.Harbor.Id) ? InHarbor(chest) : new List<Entry>(chest.Entries));
+			return((kind.Base != CityKind.Plains) ? InCity(chest, kind.Base) : new List<Entry>(chest.Entries));
 		}
 
 		/// <summary>

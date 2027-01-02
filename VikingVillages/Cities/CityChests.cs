@@ -110,8 +110,9 @@ namespace VikingVillages
 		private const string Tankard = "Tankard";
 
 		/// <summary>
-		/// The chests only a harbor's buildings have, past those of Roles (see HarborRoles) - the Cookhouse's of sap and of
-		/// jotun puffs and magecaps, the Storage Hall's of tools and the Smithy's of carapace
+		/// The chests only the buildings past the Plains have, beside those of Roles (see OwnRoles) - the Cookhouse's of sap
+		/// and of mushrooms, a harbor's Storage Hall's of tools, and the Smithy's of a harbor's carapace or an Ashlands
+		/// city's asksvin hides
 		/// </summary>
 		internal const string SapChest = "Cookhouse:7";
 		internal const string MushroomChest = "Cookhouse:8";
@@ -279,6 +280,13 @@ namespace VikingVillages
 		/// </summary>
 		internal const int PantryCookedHareSlots = 10;
 		internal const int PantryHareSlots = 16;
+
+		/// <summary>
+		/// The slots of an Ashlands city's pantry that the cooked and the raw volture meat each fill at most, beside the
+		/// backup food's
+		/// </summary>
+		internal const int PantryCookedVoltureSlots = 13;
+		internal const int PantryVoltureSlots = 13;
 
 		/// <summary>
 		/// The raw deer meat each of the Storage Hall's chests for anything keeps until the pantry has room for it
@@ -495,7 +503,7 @@ namespace VikingVillages
 		/// feasts, with the Mistlands feasts and what's made for them alone, its chest of wood, with unbaked Misthare
 		/// Supreme waiting for the ovens, and its chest of flour, with the barley for the porridge, and the Cookhouse's
 		/// chest of raw fish, its pantry, with the hare meat, and its chest of wood, with the mages' eitr food (see
-		/// HarborMageFood). The Brewery's chest of honey has no raspberries, and its chest of mead ingredients has the blood
+		/// CityMageFood). The Brewery's chest of honey has no raspberries, and its chest of mead ingredients has the blood
 		/// clots and royal jelly of the major healing mead, with a stack of dandelions for the Midsummer Crowns. The Bakery's
 		/// chest of lox meat for pies keeps nothing. Any other chest keeps a harbor's food and healing mead in place of a
 		/// Plains city's (see InCity). The chests only a harbor's buildings have are here too (see SapChest)
@@ -518,13 +526,55 @@ namespace VikingVillages
 			{ "Bakery:6", new Kept[0] },
 			{ "Cookhouse:0", All(CityFood.RawFish) },
 			{ CityFood.PantryChest, new[] { S(CityFood.CookedHareMeat, PantryCookedHareSlots), S(CityFood.HareMeat, PantryHareSlots), GS(Group.Food, PantryBackupSlots) } },
-			{ HarborMageFood.Chest, new[] { N("Wood", 200), S(CityFood.SeekerAspic, HarborMageFood.Slots), S(CityFood.Porridge, HarborMageFood.Slots) } },
+			{ CityMageFood.Chest, new[] { N("Wood", 200), S(CityFood.SeekerAspic, CityMageFood.Slots), S(CityFood.Porridge, CityMageFood.Slots) } },
 			{ SapChest, All(SapExtractors.Sap) },
 			{ MushroomChest, new[] { N(QuestLoot.JotunPuffs, MushroomsKept), N(QuestLoot.Magecap, MushroomsKept) } },
 			{ ToolChest, new[] { N(VikingGear.HookPrefab, HooksKept), N(HarborFishing.Rod, RodsKept), N(HarborSupplies.Bait, HarborSupplies.FromHaldor.Kept) } },
 			{ CarapaceChest, All(HarborSales.Carapace) },
 			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 12) } },
 			{ "Brewery:1", new[] { N(HarborMines.BloodClot, HarborMines.KeptOf(HarborMines.BloodClot)), N(HarborMines.RoyalJelly, HarborMines.KeptOf(HarborMines.RoyalJelly)), S("MushroomYellow", 7), S(CityCrafts.CrownIngredient, 1) } }
+		};
+
+		/// <summary>
+		/// The chests that keep something else in an Ashlands city than Roles has, by their roles' names - the Bakery's
+		/// chest of feasts, with the Ashlands feasts and what the Chefs make for them, its chest of flour, with the
+		/// vineberries, and its chest of wood, with no dough, since its Baker bakes nothing. The Cookhouse's pantry has the
+		/// volture meat, and its chest of wood the mages' eitr food (see CityMageFood). The Brewery has what the medium
+		/// stamina mead takes, with a stack of dandelions for the Midsummer Crowns. The Bakery's chest of lox meat for pies
+		/// keeps nothing. Any other chest keeps the city's food and healing mead in place of a Plains city's (see InCity).
+		/// The chests only its buildings have are here too (see SapChest)
+		/// </summary>
+		internal static readonly Dictionary<string, Kept[]> AshlandsRoles = new Dictionary<string, Kept[]>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			{
+				CityFeasts.Chest,
+				new[]
+				{
+					N(CityFeasts.AshlandsItem, CityFeasts.AshlandsKept),
+					N(CityFood.CookedAsksvin, CityFeasts.AshlandsAsksvinKept),
+					N(CityFood.ScorchingMedley, CityFeasts.AshlandsMedleyKept),
+					N(ResourceBook.AshlandsSpice, CitySpice.Ashlands.Stockpile)
+				}
+			},
+			{ "Bakery:1", All(CityFood.Vineberry) },
+			{ "Bakery:4", new[] { N("Wood", 200) } },
+			{ "Bakery:6", new Kept[0] },
+			{ CityFood.PantryChest, new[] { S(CityFood.CookedVolture, PantryCookedVoltureSlots), S(CityFood.VoltureMeat, PantryVoltureSlots), GS(Group.Food, PantryBackupSlots) } },
+			{ CityMageFood.Chest, new[] { N("Wood", 200), S(CityFood.BerryBroth, CityMageFood.Slots), S(CityFood.MarinatedGreens, CityMageFood.Slots) } },
+			{ SapChest, new[] { N(SapExtractors.Sap, AshlandsSupplies.SapKept) } },
+			{
+				MushroomChest,
+				new[]
+				{
+					N(CityFood.Fiddlehead, AshlandsSupplies.FiddleheadsKept),
+					N(CityFood.SmokePuff, AshlandsSupplies.SmokePuffsKept),
+					N(QuestLoot.Magecap, AshlandsSupplies.MagecapsKept),
+					N(QuestLoot.JotunPuffs, AshlandsSupplies.JotunPuffsKept)
+				}
+			},
+			{ CarapaceChest, All(AshlandsSupplies.AsksvinHide) },
+			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 12) } },
+			{ "Brewery:1", new[] { S("MushroomYellow", 7), S(CityCrafts.CrownIngredient, 1) } }
 		};
 
 		/// <summary>
@@ -545,12 +595,16 @@ namespace VikingVillages
 		private static readonly Homes[] homesFound = new Homes[CityKind.All.Length];
 
 		/// <summary>
-		/// Gets the roles of the chests a kind of city has its own of (see HarborRoles)
+		/// Gets the roles of the chests a kind of city has its own of (see HarborRoles and AshlandsRoles)
 		/// </summary>
 		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>The roles by their names, only read, or null for a Plains city</returns>
 		internal static Dictionary<string, Kept[]> OwnRoles(CityKind city)
 		{
+			if (city == CityKind.Ashlands)
+			{
+				return(AshlandsRoles);
+			}
 			return((city == CityKind.Harbor) ? HarborRoles : null);
 		}
 

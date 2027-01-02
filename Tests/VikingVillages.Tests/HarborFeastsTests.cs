@@ -52,8 +52,8 @@ namespace VikingVillages.Tests
 			CityFood.Diet none = CityFood.DietFor(city, false);
 			Assert.True(CityFood.OnFeasts(feasts));
 			Assert.False(CityFood.OnFeasts(none));
-			Assert.Equal(harbor, CityFood.OnHarborDiet(feasts));
-			Assert.Equal(harbor, CityFood.OnHarborDiet(none));
+			Assert.Equal(!harbor, CityFood.OnPlainsDiet(feasts));
+			Assert.Equal(!harbor, CityFood.OnPlainsDiet(none));
 			Assert.Equal(feasts, CityFood.NextDiet(feasts, 0, 1, 20));
 			Assert.Equal(none, CityFood.NextDiet(feasts, 0, 0, 20));
 			Assert.Equal(none, CityFood.NextDiet(none, 0, 0, 20));
@@ -204,7 +204,7 @@ namespace VikingVillages.Tests
 					foreach (string food in new[] { CityFood.MisthareSupreme, CityFood.Porridge })
 					{
 						bool kept = (CityChests.KeptBy(CityChests.RoleFrom(name, CityKind.Harbor), Item(food, 10, CityChests.Group.Food)) != null);
-						Assert.True(kept == (name == CityFeasts.Chest || (food == CityFood.Porridge && name == HarborMageFood.Chest)), name + " " + food);
+						Assert.True(kept == (name == CityFeasts.Chest || (food == CityFood.Porridge && name == CityMageFood.Chest)), name + " " + food);
 					}
 				}
 			}

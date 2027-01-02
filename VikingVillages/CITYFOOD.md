@@ -56,7 +56,7 @@ A [harbor](MISTLANDS_CITIES.md#the-diets) eats seeker meat, hare meat and fish i
 | Dvergr, when injured (`CityFood.HealsDvergr`) | Cooked Seeker Meat, Cooked Hare Meat | The same |
 
 - **Changing diets:** it changes between the two as a Plains city does, by its Mistlands spice
-- **Its stockpile:** with feasts, the pantry keeps 5 cooked hare meat for each viking on the PC diet, 70 in all (`CityFood.HareMeatKept`). It isn't counted as food or toward a Harvest Festival's, and deliveries leave it there. Those on the PC diet eat it while food is very low. NPC Vikings and Dvergr take only what's past it, unless they're wounded (`LeavesStockpile`). Without feasts, it goes out to the households
+- **Its stockpile:** with feasts, the pantry keeps 5 cooked hare meat for each viking on the PC diet, 70 in all (`CityFood.SharedStockKept`). It isn't counted as food or toward a Harvest Festival's, and deliveries leave it there. Those on the PC diet eat it while food is very low. NPC Vikings and Dvergr take only what's past it, unless they're wounded (`LeavesStockpile`). Without feasts, it goes out to the households
 - **While food is low,** the NPC Vikings leave the fish and the feasts to those on the PC diet, and go on eating the hare meat (`CityFood.LeftForPC`, `CityFood.EatsFeast`)
 - **Cooking:** the Chef cooks all three. The Baker makes no bread or lox meat pies (`CityFood.Makes`)
 - **Deliveries:** the Chef's food goes out as a Plains city's does, and the Baker has none to deliver. No one fetches food from a farm (`CityDeliveries.Delivers`, `Fetches`)
@@ -75,16 +75,33 @@ A [harbor](MISTLANDS_CITIES.md#the-feasts) makes Mistlands feasts in place of th
 
 ### A Harbor's Mages
 
-A [harbor's](MISTLANDS_CITIES.md#mages-eitr-food) Viking mages eat seeker aspic and Yggdrasil porridge, with a serving of the Mistlands feast as their health food (`HarborMageFood`). Its Dvergr mages eat only when injured, like its other Dvergr.
+A [harbor's](MISTLANDS_CITIES.md#mages-eitr-food) Viking mages eat seeker aspic and Yggdrasil porridge, with a serving of the Mistlands feast as their health food (`CityMageFood`). Its Dvergr mages eat only when injured, like its other Dvergr.
 
 - **The Chef** makes both at the cauldron, until the Cookhouse's wood chest holds 3 days' worth for the Viking mages the harbor keeps (`CityMages.StartedVikings`), those out on quests too. That's 15 aspic and 18 porridge for 3 mages, which a new harbor starts with
-- **What the Chef makes first:** the porridge the feasts lack, then whichever of the two the mages have fewer days of (`HarborMageFood.First`)
-- **Royal jelly:** aspic takes only what the feasts' porridge leaves (`HarborMageFood.LeftForFeasts`), and the Brewer's major healing mead only what both leave (`HarborMageFood.LeftByBrewer`)
+- **What the Chef makes first:** the porridge the feasts lack, then whichever of the two the mages have fewer days of, and then the other (`CityMageFood.First`, `ExtraFeeds`)
+- **Royal jelly:** aspic takes only what the feasts' porridge leaves (`CityMageFood.LeftForFeasts`), and the Brewer's major healing mead only what both leave (`CityMageFood.LeftByBrewer`)
 - **On waking,** a mage takes a day's worth from the Cookhouse, 2 of each, wherever they live (`FindRestockChest`). They take none of the fish or meat at home, but cooked seeker meat when there are no feasts
 - **Eating from a chest:** a mage looks through the whole harbor for eitr food before filling a place with something else (`FoodChestFor`)
 - **No one else** eats it, wounded or not (`LeavesInChest`)
 
 The food level counts a mage as eating the whole PC diet, so the harbor cooks slightly more than it needs. The Baker may take porridge for a feast from the mages' chest.
+
+### An Ashlands City's Food
+
+An [Ashlands city](ASHLANDS_CITIES.md#the-diets) goes by a harbor's rules with its own foods. No Ashlands cities are placed yet.
+
+| Diet | With feasts (`Diet.AshlandsFeast`) | Without (`Diet.Ashlands`) |
+| --- | --- | --- |
+| PC | Cooked Asksvin Tail, Cooked Volture Meat, Ashlands Feast | Cooked Asksvin Tail, Cooked Volture Meat, Onion Soup |
+| NPC | Cooked Asksvin Tail, Onion Soup, Ashlands Feast | Cooked Asksvin Tail, Onion Soup |
+| Dvergr, when injured | Cooked Asksvin Tail | The same |
+
+- **Its stockpile** is onion soup, 75 for the 15 on the PC diet, kept in the Cookhouse's chest of it
+- **A feast takes** 3 cooked asksvin tails, 5 vineberries, 2 Scorching Medleys and 1 fiery spice, and feeds 10. The Baker makes nothing else
+- **The Chefs** cook both meats and make the soup, the medleys and the mages' sizzling berry broth and marinated greens. The medleys the feasts lack come first, then the mages' food, then the soup
+- **The mages' food** takes only the plants and sap the feasts leave. A new city starts with 3 days of it for 3 mages, 18 broth and 15 greens
+- **Mead:** the Brewer makes only medium stamina mead, and delivers the major healing mead the city buys
+- **Buying while food is low:** the Merchants buy cooked asksvin tails, cooked volture meat and onion soup from players, and raw asksvin tails and volture meat, onions and vineberries from traders
 
 ### Other Food
 
@@ -135,7 +152,25 @@ A harbor's chests keep the same, apart from these (`CityChests.HarborRoles`):
 | Bakery:4 | Wood and unbaked Misthare Supreme |
 | Brewery:1 | 200 royal jelly, which the Chef takes from too, 50 blood clots, 350 yellow mushrooms and 50 dandelions |
 
-The last two chests of the Storage Hall take the backup food and raw deer meat, or a harbor's raw hare meat, the pantry has no room for. The Maintenance Worker moves the meat to the pantry once it has room.
+An Ashlands city's keep the same as a Plains city's, apart from these (`CityChests.AshlandsRoles`):
+
+| Chest | Keeps |
+| --- | --- |
+| Cookhouse:2 | The pantry: 13 slots each of cooked and raw volture meat and 6 of backup food, all of it together |
+| Cookhouse:3 | Raw Asksvin Tails |
+| Cookhouse:4 | Cooked Asksvin Tails |
+| Cookhouse:5 | 200 wood, and up to 8 slots each of sizzling berry broth and marinated greens for the mages |
+| Cookhouse:7 | 200 sap |
+| Cookhouse:8 | 200 fiddleheads, 100 smoke puffs, 60 magecaps and 24 jotun puffs |
+| Bakery:1 | Vineberries |
+| Bakery:2 | 10 Ashlands feasts, 20 cooked asksvin tails, 20 Scorching Medleys and 40 fiery spice |
+| Bakery:3 and 6 | Nothing |
+| Bakery:4 | Wood |
+| Brewery:0 | Honey |
+| Brewery:1 | 350 yellow mushrooms and 50 dandelions |
+| Smithy:5 | Asksvin hides |
+
+The last two chests of the Storage Hall take the backup food and raw deer meat, or a harbor's raw hare meat or an Ashlands city's raw volture meat, the pantry has no room for. The Maintenance Worker moves the meat to the pantry once it has room.
 
 ## How the City Judges "Enough"
 

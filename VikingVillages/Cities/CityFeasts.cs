@@ -4,19 +4,20 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The feasts of a city on the feast diet (see CITYFOOD.md), a Plains city's Plains feasts and a harbor's Mistlands
-	/// feasts (see Kind) - made by the Baker, kept in the Bakery's chest and set out in the barracks and taverns where the
-	/// city's designs have one, each with Servings servings for those whose diet has it to eat a day's of. The Mountains
-	/// feast in the Jarl's house is decoration, which no one eats and nothing counts
+	/// The feasts of a city on the feast diet (see CITYFOOD.md), a Plains city's Plains feasts, a harbor's Mistlands feasts
+	/// and an Ashlands city's Ashlands feasts (see Kind) - made by the Baker, kept in the Bakery's chest and set out in the
+	/// barracks and taverns where the city's designs have one, each with Servings servings for those whose diet has it to
+	/// eat a day's of. The Mountains feast in the Jarl's house is decoration, which no one eats and nothing counts
 	/// </summary>
 	internal static class CityFeasts
 	{
 		/// <summary>
-		/// The Plains feast and the Mistlands feast as they're carried and kept in a chest, and the Serving Tray one is set
+		/// The Plains, Mistlands and Ashlands feasts as they're carried and kept in a chest, and the Serving Tray one is set
 		/// out with
 		/// </summary>
 		internal const string Item = "FeastPlains_Material";
 		internal const string HarborItem = "FeastMistlands_Material";
+		internal const string AshlandsItem = "FeastAshlands_Material";
 		internal const string TrayPrefab = "Feaster";
 
 		/// <summary>
@@ -43,11 +44,20 @@ namespace VikingVillages
 		internal const int HarborSeekerKept = 20;
 
 		/// <summary>
+		/// How many feasts an Ashlands city's chest keeps, 5 days of them at 2 a day, and how much of what the Chefs make
+		/// for them - 3 days of cooked asksvin tails and 5 of Scorching Medleys
+		/// </summary>
+		internal const int AshlandsKept = 10;
+		internal const int AshlandsAsksvinKept = 20;
+		internal const int AshlandsMedleyKept = 20;
+
+		/// <summary>
 		/// How many feasts a new city's Bakery starts with, beside the ones set out - 3 days of them, for the 50 vikings
-		/// of a Plains city on the PC vikings' diet or for a harbor's 20 vikings
+		/// of a Plains city on the PC vikings' diet or for the 20 vikings of a harbor or an Ashlands city
 		/// </summary>
 		internal const int StartingFeasts = 15;
 		internal const int HarborStartingFeasts = 6;
+		internal const int AshlandsStartingFeasts = 6;
 
 		/// <summary>
 		/// The feast a kind of city sets out - its prefab in a chest, its prefab once it's set out, whose food a serving is,
@@ -76,10 +86,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A Plains city's feast and a harbor's
+		/// A Plains city's feast, a harbor's and an Ashlands city's
 		/// </summary>
 		internal static readonly Kind Plains = new Kind(Item, CityFood.PlainsFeast, StartingFeasts);
 		internal static readonly Kind Harbor = new Kind(HarborItem, CityFood.MistlandsFeast, HarborStartingFeasts);
+		internal static readonly Kind Ashlands = new Kind(AshlandsItem, CityFood.AshlandsFeast, AshlandsStartingFeasts);
+
+		/// <summary>
+		/// Gets the feast a kind of city sets out
+		/// </summary>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
+		/// <returns>The feast</returns>
+		internal static Kind For(CityKind city)
+		{
+			if (city == CityKind.Ashlands)
+			{
+				return(Ashlands);
+			}
+			return((city == CityKind.Harbor) ? Harbor : Plains);
+		}
 
 		/// <summary>
 		/// Gets the feast a city sets out
@@ -88,7 +113,7 @@ namespace VikingVillages
 		/// <returns>The feast</returns>
 		internal static Kind Of(Village village)
 		{
-			return(CityKind.IsHarbor(village) ? Harbor : Plains);
+			return(For(CityKind.BaseOf(village)));
 		}
 
 		/// <summary>
@@ -98,7 +123,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool IsServed(int prefab)
 		{
-			return(prefab == Plains.ServedHash || prefab == Harbor.ServedHash);
+			return(System.Array.Exists(CityKind.All, (CityKind city) => For(city).ServedHash == prefab));
 		}
 
 		/// <summary>
@@ -481,7 +506,7 @@ namespace VikingVillages
 		internal static bool KeptFromPlayers(Container chest, ItemDrop.ItemData item)
 		{
 			string prefab = ((chest != null && item != null && item.m_dropPrefab != null) ? PrefabNames.Of(item.m_dropPrefab) : null);
-			return((prefab == Item || prefab == HarborItem) && CityChests.RoleNameOf(chest).Length > 0);
+			return(prefab != null && System.Array.Exists(CityKind.All, (CityKind city) => For(city).Item == prefab) && CityChests.RoleNameOf(chest).Length > 0);
 		}
 	}
 }

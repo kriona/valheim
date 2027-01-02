@@ -244,8 +244,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Each delivered food and mead's chest it's delivered from, by its role's name (see CityChests.RoleName), a Plains
-		/// city's and a harbor's alike. Which of them go out in each goes by Delivers
+		/// Each delivered food and mead's chest it's delivered from, by its role's name (see CityChests.RoleName), those
+		/// of every kind of city. Which of them go out in each goes by Delivers
 		/// </summary>
 		internal static readonly Dictionary<string, string> Sources = new Dictionary<string, string>
 		{
@@ -255,6 +255,8 @@ namespace VikingVillages
 			{ CityFood.CookedFish, "Cookhouse:1" },
 			{ CityFood.CookedSeekerMeat, "Cookhouse:4" },
 			{ CityFood.CookedHareMeat, "Cookhouse:2" },
+			{ CityFood.CookedAsksvin, "Cookhouse:4" },
+			{ CityFood.CookedVolture, "Cookhouse:2" },
 			{ "Bread", "Bakery:3" },
 			{ CityFood.Cloudberry, "Bakery:0" },
 			{ CityBrewing.StaminaMead, "Brewery:3" },
@@ -265,9 +267,9 @@ namespace VikingVillages
 		/// <summary>
 		/// The chest of each item the city makes but delivers to no chest, by its role's name - the poison resistance mead,
 		/// which the Vikings going on a quest take from the Brewery, the feasts, which are set out on tables, and the lox
-		/// meat pies they're made from, or in a harbor the Misthare Supreme, and the mages' seeker aspic and Yggdrasil
-		/// porridge, which each mage takes from there (see HarborMageFood). The feasts' porridge goes in their own chest
-		/// first (see CityFeasts.ShortOf). A chest has no room for the other kinds of city's (see CityChests.OwnRoles)
+		/// meat pies they're made from, in a harbor the Misthare Supreme or in an Ashlands city the Scorching Medleys, and
+		/// the mages' eitr food, which each mage takes from there (see CityMageFood). The feasts' porridge goes in their own
+		/// chest first (see CityFeasts.ShortOf). A chest has no room for the other kinds of city's (see CityChests.OwnRoles)
 		/// </summary>
 		private static readonly Dictionary<string, string> Undelivered = new Dictionary<string, string>
 		{
@@ -275,8 +277,12 @@ namespace VikingVillages
 			{ CityFood.LoxPie, CityFeasts.Chest },
 			{ CityFeasts.HarborItem, CityFeasts.Chest },
 			{ CityFood.MisthareSupreme, CityFeasts.Chest },
-			{ CityFood.Porridge, HarborMageFood.Chest },
-			{ CityFood.SeekerAspic, HarborMageFood.Chest },
+			{ CityFood.Porridge, CityMageFood.Chest },
+			{ CityFood.SeekerAspic, CityMageFood.Chest },
+			{ CityFeasts.AshlandsItem, CityFeasts.Chest },
+			{ CityFood.ScorchingMedley, CityFeasts.Chest },
+			{ CityFood.BerryBroth, CityMageFood.Chest },
+			{ CityFood.MarinatedGreens, CityMageFood.Chest },
 			{ CityBrewing.PoisonMead, "Brewery:3" }
 		};
 
@@ -317,23 +323,27 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Lists what a profession delivers - in a harbor, the Chef its own cooked fish and meat, the Baker nothing, and the
-		/// Brewer major healing mead in place of medium
+		/// Lists what a profession delivers - in a harbor or an Ashlands city, the Chef the city's own meals, the Baker
+		/// nothing, and the Brewer major healing mead in place of medium
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>The items' prefabs, none for a profession that delivers nothing</returns>
 		internal static string[] Delivers(CityProfessions.Profession profession, CityKind city = null)
 		{
-			bool harbor = (city == CityKind.Harbor);
+			bool plains = ((city ?? CityKind.Plains) == CityKind.Plains);
 			switch (profession)
 			{
 				case CityProfessions.Profession.Chef:
-					return(harbor ? new[] { CityFood.CookedFish, CityFood.CookedSeekerMeat, CityFood.CookedHareMeat } : new[] { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat });
+					if (city == CityKind.Ashlands)
+					{
+						return(new[] { CityFood.OnionSoup, CityFood.CookedAsksvin, CityFood.CookedVolture });
+					}
+					return((city == CityKind.Harbor) ? new[] { CityFood.CookedFish, CityFood.CookedSeekerMeat, CityFood.CookedHareMeat } : new[] { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat });
 				case CityProfessions.Profession.Baker:
-					return(harbor ? new string[0] : new[] { "Bread", CityFood.Cloudberry });
+					return(plains ? new[] { "Bread", CityFood.Cloudberry } : new string[0]);
 				case CityProfessions.Profession.Brewer:
-					return(new[] { CityBrewing.StaminaMead, (harbor ? CityBrewing.HarborHealingMead : CityBrewing.HealingMead) });
+					return(new[] { CityBrewing.StaminaMead, (plains ? CityBrewing.HealingMead : CityBrewing.HarborHealingMead) });
 			}
 			return(new string[0]);
 		}
@@ -363,15 +373,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what a profession fetches from the farm (see PLAINS_CITIES.md's Chef) - the Chef and the Maintenance Worker the
-		/// onions and lox meat from the Farmhouse, until the Cookhouse's chests of them are full. A harbor's cooks use
-		/// neither
+		/// onions and lox meat from the Farmhouse, until the Cookhouse's chests of them are full. Only a Plains city has
+		/// farms to fetch from
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>What it fetches, none for a profession that fetches nothing</returns>
 		internal static Fetch[] Fetches(CityProfessions.Profession profession, CityKind city = null)
 		{
-			if (city == CityKind.Harbor || (profession != CityProfessions.Profession.Chef && profession != CityProfessions.Profession.MaintenanceWorker))
+			if ((city ?? CityKind.Plains) != CityKind.Plains || (profession != CityProfessions.Profession.Chef && profession != CityProfessions.Profession.MaintenanceWorker))
 			{
 				return(new Fetch[0]);
 			}
@@ -385,8 +395,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets how many of an item the chest it's delivered from keeps back from deliveries, by the city's ledger (see
-		/// CityLedger.HeldBack) - the cloudberries the Baker bakes their lox meat pies with, the cooked deer or hare
-		/// meat the city stockpiles (see CityFood.DeerMeatKept and HareMeatKept), and none of anything else.
+		/// CityLedger.HeldBack) - the cloudberries the Baker bakes their lox meat pies with, the food the
+		/// city stockpiles (see CityFood.DeerMeatKept and SharedStockKept), and none of anything else.
 		/// Before the city is counted, it's what the ledger would hold (see CityChests.BakeryCloudberries)
 		/// </summary>
 		/// <param name="ledger">The city's ledger, or null before it's counted</param>

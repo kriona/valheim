@@ -418,8 +418,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many days all a city has of a food lasts those who live there and eat it (see CityFood.Eaten), or
-		/// for a food in neither diet, its feasts (see FeastsADay) and a harbor's mages (see HarborMageFood), who between
-		/// them take its Yggdrasil porridge
+		/// for a food in neither diet, its feasts (see FeastsADay) and its mages (see CityMageFood), who between them take a
+		/// harbor's Yggdrasil porridge
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <param name="food">The food's prefab name</param>
@@ -434,9 +434,9 @@ namespace VikingVillages
 			{
 				eaten = FeastsADay(pcs, npcs, ledger.Diet) * AmountIn(CraftRecipe(CityFeasts.Of(village).Item), food);
 			}
-			if (CityKind.IsHarbor(village))
+			if (CityMageFood.Is(food, CityKind.BaseOf(village)))
 			{
-				eaten += HarborMageFood.Eaten(food, 1f, village.Mages(), dayLength, CityFood.BurnTime(food));
+				eaten += CityMageFood.Eaten(food, 1f, village.Mages(), dayLength, CityFood.BurnTime(food));
 			}
 			return(CityFood.Days(ledger.Total(food), eaten));
 		}
@@ -761,7 +761,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking leaves a food in a city's chest even while it's wounded - what the Baker makes feasts
-		/// from in the chest of feasts, for anyone but a mage the eitr food in a harbor's chest of it (see HarborMageFood),
+		/// from in the chest of feasts, for anyone but a mage the eitr food in the city's chest of it (see CityMageFood),
 		/// and for one of a city's Dvergr, anything but the food kept for its wounds (see CityFood.HealsDvergr)
 		/// </summary>
 		/// <param name="chest">The chest</param>
@@ -779,11 +779,11 @@ namespace VikingVillages
 				return(true);
 			}
 			string role = CityChests.RoleNameOf(chest);
-			return(role == CityFeasts.Chest || (role == HarborMageFood.Chest && HarborMageFood.Is(PrefabNames.Of(item.m_dropPrefab)) && !EatsAsMage()));
+			return(role == CityFeasts.Chest || (role == CityMageFood.Chest && CityMageFood.Is(PrefabNames.Of(item.m_dropPrefab)) && !EatsAsMage()));
 		}
 
 		/// <summary>
-		/// Checks whether the viking leaves a food in a chest as a harbor's stockpile, kept for those on the PC vikings'
+		/// Checks whether the viking leaves a food in a chest as its city's shared stock, kept for those on the PC vikings'
 		/// diet - while it's a Dvergr or eats the NPC vikings' diet, and the chest holds none past the stockpile (see
 		/// PastStockpile)
 		/// </summary>
@@ -792,7 +792,7 @@ namespace VikingVillages
 		/// <returns>True when it does, and false outside a city</returns>
 		private bool LeavesStockpile(Container chest, ItemDrop.ItemData item)
 		{
-			if (village == null || !village.IsCity() || PrefabNames.Of(item.m_dropPrefab) != CityFood.CookedHareMeat || !(NPCDiet() || IsDvergr()))
+			if (village == null || !village.IsCity() || PrefabNames.Of(item.m_dropPrefab) != CityFood.SharedStock(CityKind.BaseOf(village)) || !(NPCDiet() || IsDvergr()))
 			{
 				return(false);
 			}

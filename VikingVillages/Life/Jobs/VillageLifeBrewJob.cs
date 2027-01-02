@@ -170,7 +170,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how much royal jelly a harbor's Brewer leaves its Chef for the feasts and mages (see
-		/// HarborMageFood.LeftByBrewer), by the porridge and seeker aspic the city has yet to make
+		/// CityMageFood.LeftByBrewer), by the porridge and seeker aspic the city has yet to make
 		/// </summary>
 		/// <param name="ledger">The city's ledger, or null before it's counted</param>
 		/// <returns>How much, 0 when the city has room for neither</returns>
@@ -178,7 +178,7 @@ namespace VikingVillages
 		{
 			Recipe porridge = CraftRecipe(CityFood.Porridge);
 			Recipe aspic = CraftRecipe(CityFood.SeekerAspic);
-			return(HarborMageFood.LeftByBrewer(YetToMake(ledger, CityFood.Porridge), AmountIn(porridge, HarborMines.RoyalJelly), YetToMake(ledger, CityFood.SeekerAspic), AmountIn(aspic, HarborMines.RoyalJelly), ((aspic != null) ? aspic.m_amount : 1)));
+			return(CityMageFood.LeftByBrewer(YetToMake(ledger, CityFood.Porridge), AmountIn(porridge, HarborMines.RoyalJelly), YetToMake(ledger, CityFood.SeekerAspic), AmountIn(aspic, HarborMines.RoyalJelly), ((aspic != null) ? aspic.m_amount : 1)));
 		}
 
 		/// <summary>

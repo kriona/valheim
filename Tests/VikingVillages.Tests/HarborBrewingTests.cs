@@ -191,9 +191,9 @@ namespace VikingVillages.Tests
 		{
 			CityLedger ledger = new CityLedger { Diet = CityFood.Diet.HarborFeast };
 			ledger.Kept[CityFood.Cloudberry] = 1200;
-			ledger.Stored[CityFood.Cloudberry] = CityNeeds.HarborCloudberriesLow;
+			ledger.Stored[CityFood.Cloudberry] = CityNeeds.CloudberriesLow;
 			Assert.Empty(CityNeeds.Forage(ledger));
-			ledger.Stored[CityFood.Cloudberry] = CityNeeds.HarborCloudberriesLow - 1;
+			ledger.Stored[CityFood.Cloudberry] = CityNeeds.CloudberriesLow - 1;
 			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(CityFood.Cloudberry, 1171) }, CityNeeds.Forage(ledger));
 			ledger.OnTheWay[CityFood.Cloudberry] = 100;
 			Assert.Empty(CityNeeds.Forage(ledger));
@@ -217,7 +217,7 @@ namespace VikingVillages.Tests
 		[InlineData(-3, -2, 0)]
 		public void LeavesTheChefTheirJelly(int porridge, int aspic, int left)
 		{
-			Assert.Equal(left, HarborMageFood.LeftByBrewer(porridge, 2, aspic, 2, 2));
+			Assert.Equal(left, CityMageFood.LeftByBrewer(porridge, 2, aspic, 2, 2));
 		}
 	}
 }

@@ -3,7 +3,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the cooked hare meat a harbor stockpiles for an emergency (see CityFood.HareMeatKept)
+	/// Tests the cooked hare meat a harbor stockpiles for an emergency (see CityFood.SharedStockKept)
 	/// </summary>
 	public class HarborStockpileTests
 	{
@@ -24,7 +24,7 @@ namespace VikingVillages.Tests
 			CityLedger ledger = new CityLedger { Diet = CityFood.Diet.HarborFeast };
 			ledger.Stored[CityFood.CookedHareMeat] = stored;
 			ledger.Delivered[CityFood.CookedHareMeat] = delivered;
-			ledger.HeldBack[CityFood.CookedHareMeat] = CityFood.HareMeatKept(ledger.Diet, 14);
+			ledger.HeldBack[CityFood.CookedHareMeat] = CityFood.SharedStockKept(ledger.Diet, 14);
 			return(ledger);
 		}
 
@@ -37,10 +37,10 @@ namespace VikingVillages.Tests
 		{
 			CityFood.CountDiets(CityKind.Harbor, false, out int pcs, out int _);
 			Assert.Equal(14, pcs);
-			Assert.Equal(70, CityFood.HareMeatKept(CityFood.Diet.HarborFeast, pcs));
-			Assert.Equal(0, CityFood.HareMeatKept(CityFood.Diet.Harbor, pcs));
-			Assert.Equal(0, CityFood.HareMeatKept(CityFood.Diet.Feast, pcs));
-			Assert.Equal(0, CityFood.HareMeatKept(CityFood.Diet.Deer, pcs));
+			Assert.Equal(70, CityFood.SharedStockKept(CityFood.Diet.HarborFeast, pcs));
+			Assert.Equal(0, CityFood.SharedStockKept(CityFood.Diet.Harbor, pcs));
+			Assert.Equal(0, CityFood.SharedStockKept(CityFood.Diet.Feast, pcs));
+			Assert.Equal(0, CityFood.SharedStockKept(CityFood.Diet.Deer, pcs));
 			Assert.Equal(0, CityFood.DeerMeatKept(CityFood.Diet.HarborFeast, CityFood.Level.Enough, pcs));
 		}
 
@@ -55,8 +55,8 @@ namespace VikingVillages.Tests
 			Assert.False(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.Enough, diet, CityKind.Harbor));
 			Assert.False(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.Low, diet, CityKind.Harbor));
 			Assert.True(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.VeryLow, diet, CityKind.Harbor));
-			Assert.Equal(CityFood.CookedHareMeat, CityFood.StockpiledMeat(CityKind.Harbor));
-			Assert.Equal(CityFood.CookedDeerMeat, CityFood.StockpiledMeat(CityKind.Plains));
+			Assert.Equal(CityFood.CookedHareMeat, CityFood.Stockpiled(CityKind.Harbor));
+			Assert.Equal(CityFood.CookedDeerMeat, CityFood.Stockpiled(CityKind.Plains));
 		}
 
 		/// <summary>
@@ -86,9 +86,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CountsWhatTheStoresHold()
 		{
-			Assert.Equal(70, CityFood.HareMeatStockpiled(Ledger(100, 30)));
-			Assert.Equal(40, CityFood.HareMeatStockpiled(Ledger(40, 30)));
-			Assert.Equal(0, CityFood.HareMeatStockpiled(new CityLedger()));
+			Assert.Equal(70, CityFood.SharedStockHeld(Ledger(100, 30)));
+			Assert.Equal(40, CityFood.SharedStockHeld(Ledger(40, 30)));
+			Assert.Equal(0, CityFood.SharedStockHeld(new CityLedger()));
 			Assert.Equal(70, CityDeliveries.KeptBack(Ledger(100, 30), CityFood.CookedHareMeat));
 		}
 
@@ -119,7 +119,7 @@ namespace VikingVillages.Tests
 		{
 			CityFood.CountDiets(CityKind.Harbor, false, out int pcs, out int _);
 			int starts = CityDeliveries.Target(CityFood.CookedHareMeat, CityStock.OthersPCs, CityStock.OthersNPCs, DayLength, BurnTime, CityFood.Diet.HarborFeast);
-			Assert.InRange(starts, CityFood.HareMeatKept(CityFood.Diet.HarborFeast, pcs) + 1, CityChests.PantryCookedHareSlots * 20);
+			Assert.InRange(starts, CityFood.SharedStockKept(CityFood.Diet.HarborFeast, pcs) + 1, CityChests.PantryCookedHareSlots * 20);
 		}
 	}
 }
