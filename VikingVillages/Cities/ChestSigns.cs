@@ -78,7 +78,7 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly Dictionary<string, string[]> DeepNorthNames = new Dictionary<string, string[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
-			{ "Bakery", new[] { "Lingonberries", "Oats and Flour", "Feasts", "Cooked Seal Blubber", "Wood", "Misc", "Raw Seal Blubber" } },
+			{ "Bakery", new[] { "Berries", "Oats and Flour", "Feasts", "Cooked Seal Blubber", "Wood", "Misc", "Raw Seal Blubber" } },
 			{ "Cookhouse", new[] { "Poteitr and Kale", "Meat in Bread", "Pantry", "Raw Moose Meat", "Cooked Moose Meat", "Wood", "Misc" } },
 			{ "Storage_Hall", new[] { "Wood", "Stone", "Feathers", "Resin", "Fine Wood", "Core Wood", "Trophies", "Parts", "Extra Resources", "Extra Resources", "Anything Else", "Anything Else", "Farming and Fuel" } },
 			{ CityHomes.SmithName, new[] { "Ore", "Metal", "Wood", "Hides", "Misc", "Moose and Seal Hides" } },

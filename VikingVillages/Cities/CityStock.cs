@@ -574,14 +574,14 @@ namespace VikingVillages
 		/// <summary>
 		/// What a Deep North city's chests start with where it isn't a Plains city's items with the city's food in their
 		/// place (see InCity), by their roles' names - its feasts, 3 stacks of lingonberries, all the poteitr, kale and oats
-		/// it keeps, most of the oats ground, 3 days of Meat in Bread, 3 days of cooked seal blubber for those outside the
+		/// it keeps, with most of the oats ground, 3 days of Meat in Bread, 3 days of cooked seal blubber for those outside the
 		/// barracks with its whole stockpile of it, the mages' eitr food beside the Cookhouse's wood, a stack each of kale
 		/// and poteitr seeds with its farm tools and all the charred bones it keeps, and a stack of each thing its stamina
 		/// mead takes
 		/// </summary>
 		private static readonly Dictionary<string, Entry[]> DeepNorthEntries = new Dictionary<string, Entry[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
-			{ "Bakery:0", new[] { S(CityFood.Lingonberry, 3) } },
+			{ "Bakery:0", new[] { S(CityFood.Lingonberry, 3), S(CityFood.Cloudberry, 1) } },
 			{ "Bakery:1", new[] { N(CityFood.OatFlour, 100), N(CityFood.Oat, DeepNorthSupplies.OatsKept - 100) } },
 			{ CityFeasts.Chest, new[] { N(CityFeasts.DeepNorthItem, CityFeasts.DeepNorth.Starting) } },
 			{ "Bakery:3", new[] { F(CityFood.CookedBlubber, OthersPCs, OthersNPCs).For(CityFood.CookedBlubber, CityKind.DeepNorth), N(CityFood.CookedBlubber, StartingStockpile(CityKind.DeepNorth)) } },

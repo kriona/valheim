@@ -592,16 +592,18 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The slots of a Deep North city's chests of lingonberries and of raw seal blubber that each fills at most, 10 or so
-		/// days of either, so its Foragers and Hunters don't go on bringing them home for weeks ahead
+		/// days of either, so its Foragers and Hunters don't go on bringing them home for weeks ahead, and those of the
+		/// cloudberries beside the lingonberries, which only its stamina mead takes
 		/// </summary>
 		internal const int LingonberrySlots = 8;
+		internal const int MeadCloudberrySlots = 4;
 		internal const int BlubberSlots = 12;
 
 		/// <summary>
 		/// The chests that keep something else in a Deep North city than Roles has, by their roles' names - the Cookhouse's
 		/// chest of onions, with the poteitr and kale of its farm, its chest of onion soup, with the Meat in Bread, its
 		/// pantry, with only backup food, and its chest of wood, with the mages' eitr food (see CityMageFood). The Bakery's
-		/// chest of cloudberries has the lingonberries, its chest of flour the oats, from seeds to flour, its chest of feasts
+		/// chest of cloudberries has the lingonberries too, its chest of flour the oats, from seeds to flour, its chest of feasts
 		/// the Deep North feasts and the moose meat for them, its chest of bread the cooked seal blubber, its chest of wood
 		/// the oven pancakes waiting for the ovens, and its chest of lox meat for pies the raw blubber. The Brewery has what
 		/// the medium stamina mead takes, with a stack of dandelions for the Midsummer Crowns. Any other chest keeps the
@@ -610,7 +612,7 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly Dictionary<string, Kept[]> DeepNorthRoles = new Dictionary<string, Kept[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
-			{ "Bakery:0", new[] { S(CityFood.Lingonberry, LingonberrySlots) } },
+			{ "Bakery:0", new[] { S(CityFood.Lingonberry, LingonberrySlots), S(CityFood.Cloudberry, MeadCloudberrySlots) } },
 			{ "Bakery:1", All(CityFood.OatFlour, CityFood.Oat, CityFood.OatSeeds) },
 			{
 				CityFeasts.Chest,

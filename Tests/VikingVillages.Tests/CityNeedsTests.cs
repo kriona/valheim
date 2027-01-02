@@ -355,6 +355,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only a Deep North city's Foragers go for lingonberries, once there's room for a full day's, and that
+		/// it goes for cloudberries only once it's low on them and collects no sap
+		/// </summary>
+		[Fact]
+		public void OnlyADeepNorthCityForagesForLingonberries()
+		{
+			Assert.True(CityNeeds.Forages(CityKind.DeepNorth, CityFood.Lingonberry));
+			Assert.False(CityNeeds.Forages(CityKind.Ashlands, CityFood.Lingonberry));
+			Assert.False(CityNeeds.Forages(CityKind.Plains, CityFood.Lingonberry));
+			Assert.False(CityNeeds.Forages(CityKind.DeepNorth, CityFood.Fiddlehead));
+			CityLedger ledger = new CityLedger { Diet = CityFood.Diet.DeepNorthFeast };
+			ledger.Kept[CityFood.Lingonberry] = 400;
+			ledger.Stored[CityFood.Lingonberry] = 388;
+			ledger.Kept[CityFood.Cloudberry] = 200;
+			ledger.Stored[CityFood.Cloudberry] = CityNeeds.CloudberriesLow;
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(CityFood.Lingonberry, 12) }, CityNeeds.Forage(ledger));
+			ledger.OnTheWay[CityFood.Lingonberry] = 1;
+			Assert.Empty(CityNeeds.Forage(ledger));
+			ledger.Stored[CityFood.Cloudberry] = CityNeeds.CloudberriesLow - 1;
+			Assert.Equal(CityFood.Cloudberry, Assert.Single(CityNeeds.Forage(ledger)).Key);
+			Assert.False(CityNeeds.SapLow(ledger));
+		}
+
+		/// <summary>
 		/// Checks that a harbor is low on sap below 250, what its quests are bringing home counted, and collects more past
 		/// that only with nothing else to forage and room for a whole trip's
 		/// </summary>

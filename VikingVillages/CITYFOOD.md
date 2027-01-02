@@ -201,7 +201,7 @@ A Deep North city's keep the same as a Plains city's, apart from these (`CityChe
 | Cookhouse:3 | Raw Moose Meat |
 | Cookhouse:4 | Cooked Moose Meat |
 | Cookhouse:5 | 200 wood, and up to 8 slots each of Meatballs and Poteitr and oven pancakes for the mages |
-| Bakery:0 | 8 slots of lingonberries |
+| Bakery:0 | 8 slots of lingonberries and 4 of cloudberries, which only its stamina mead takes |
 | Bakery:1 | Oat seeds, oats and oat flour |
 | Bakery:2 | 10 Deep North feasts, 20 cooked moose meat and 40 Seasoning of the Gourd |
 | Bakery:3 | Cooked Seal Blubber |

@@ -321,6 +321,32 @@ namespace VikingVillages.Tests
 			Assert.Equal(voltures, weights[1], 3);
 		}
 
+		/// <summary>
+		/// Checks that a Deep North city's hunt takes moose and seals as often as it takes to fill what the city is short of
+		/// their meat and blubber
+		/// </summary>
+		/// <param name="meat">The moose meat the city is short of</param>
+		/// <param name="blubber">The seal blubber it's short of</param>
+		/// <param name="moose">How often moose are taken</param>
+		/// <param name="seals">How often seals are taken</param>
+		[Theory]
+		[InlineData(100, 25, 20f, 10f)]
+		[InlineData(0, 25, 0f, 10f)]
+		[InlineData(50, 0, 10f, 0f)]
+		public void ADeepNorthHuntTakesWhatTheCityIsShortOf(int meat, int blubber, float moose, float seals)
+		{
+			LootTable mooseTable = new LootTable { Drops = new List<LootDrop> { new LootDrop { Item = CityFood.MooseMeat, Min = 4, Max = 6 }, new LootDrop { Item = DeepNorthSupplies.MooseHide, Min = 2, Max = 3 } } };
+			LootTable sealTable = new LootTable { Drops = new List<LootDrop> { new LootDrop { Item = CityFood.SealBlubber, Min = 2, Max = 3 } } };
+			CityLedger ledger = new CityLedger { Diet = CityFood.Diet.DeepNorthFeast };
+			ledger.Kept[CityFood.MooseMeat] = 480;
+			ledger.Kept[CityFood.SealBlubber] = 240;
+			ledger.Stored[CityFood.MooseMeat] = 480 - meat;
+			ledger.Stored[CityFood.SealBlubber] = 240 - blubber;
+			List<float> weights = QuestLoot.KillsToFill(new List<LootTable> { mooseTable, sealTable }, CityNeeds.HuntedShort(ledger));
+			Assert.Equal(moose, weights[0], 3);
+			Assert.Equal(seals, weights[1], 3);
+		}
+
 		[Fact]
 		public void FoodIsWhatAKillDropsToEatOnAverage()
 		{
@@ -491,6 +517,27 @@ namespace VikingVillages.Tests
 			ResourceBook book = new ResourceBook();
 			book.AddQuests();
 			Assert.Contains(book.SourcesOf(plant), (ResourceSource source) => source.Kind == SourceKind.Quest && source.MinBiome == ResourceBook.AshLands);
+		}
+
+		/// <summary>
+		/// Checks that lingonberries are picked only by name, a full day's foraging bringing home 1 or 2 from each of 12
+		/// bushes, and that a Deep North village still forages for food in the Plains
+		/// </summary>
+		[Fact]
+		public void LingonberriesArePickedOnlyByName()
+		{
+			List<string> plants = QuestLoot.PlantsFor(ResourceBook.DeepNorth, CityFood.Lingonberry);
+			Assert.Equal(new List<string> { CityFood.Lingonberry }, plants);
+			Assert.Empty(QuestLoot.PlantsFor(ResourceBook.DeepNorth, ""));
+			Assert.Empty(QuestLoot.PlantsFor(ResourceBook.AshLands, CityFood.Lingonberry));
+			Assert.Equal(ResourceBook.Plains, QuestLoot.BiomeFor(QuestKind.Forage, "", ResourceBook.DeepNorth));
+			Assert.Equal(ResourceBook.DeepNorth, QuestLoot.BiomeFor(QuestKind.Forage, CityFood.Lingonberry, ResourceBook.DeepNorth));
+			Dictionary<string, int> haul = QuestLoot.ForageHaul(plants, QuestLoot.AlongWith(ResourceBook.DeepNorth, CityFood.Lingonberry), QuestRules.ForagePicksMost, new System.Random(7));
+			Assert.Equal(new[] { CityFood.Lingonberry }, haul.Keys);
+			Assert.InRange(haul[CityFood.Lingonberry], 12, 24);
+			ResourceBook book = new ResourceBook();
+			book.AddQuests();
+			Assert.Contains(book.SourcesOf(CityFood.Lingonberry), (ResourceSource source) => source.Kind == SourceKind.Quest && source.MinBiome == ResourceBook.DeepNorth);
 		}
 
 		/// <summary>

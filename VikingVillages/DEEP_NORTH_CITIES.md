@@ -125,7 +125,7 @@ To work it out for another size, each one adds this a day, their share of the fe
 ## Who Does the Work
 
 - **6 Hunters,** as in a harbor. The meat takes about 14 moose and 9 seals a day, just under 5 hunts
-  - Today's mix of prey would bring 100 moose meat and 25 blubber from 6 hunts, so hunts should go by which is shorter
+  - Hunts lean toward the prey whose meat the city is shorter of, since a village's mix would bring 100 moose meat and 25 blubber from 6 hunts
 - **1 Farmer and 1 Farm Guard,** who go to [the Meadows farm](#the-meadows-farm) each day
 - **2 Foragers,** both PC. Lingonberries take 16 trips a week at no skill, at 18 a trip, and each Forager makes about 7. Deep North Vikings' farming skill of 88 or more brings nearly half as much again, which makes it about 11
 - **1 Chef,** who cooks about 49 moose meat a day and makes the Meat in Bread and meatballs. A harbor's one Chef cooks 68 pieces
@@ -218,8 +218,8 @@ In the order to build it, on top of what an Ashlands city adds:
 
 1. **A Deep North kind of city** (built): `CityKind.DeepNorth`, with its professions, names and Watch. Its names are those kept for the Deep North, ending in -heim
 2. **Diets and cooking** (built): see [A Deep North City's Food](CITYFOOD.md#a-deep-north-citys-food) in CITYFOOD.md, with its chests and how it mills oats
-3. **Foraging for lingonberries,** which no quest picks today
-4. **Hunts** for moose meat and seal blubber, each by how short it is
+3. **Foraging for lingonberries** (built): see [Hunting and Foraging for a City](QUESTS.md#hunting-and-foraging-for-a-city) in QUESTS.md
+4. **Hunts** for moose meat and seal blubber, each by how short it is (built): see the same place
 5. **Seasoning of the Gourd** (built): see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md
 6. **Loading through portals** in `Shared\Areas\`, with Loadstone's new setting (built)
 7. **The Meadows farm:** finding it a site in the Meadows, leveling the ground, and building its fields, portal and building

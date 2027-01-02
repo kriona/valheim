@@ -70,11 +70,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The plants a city's Foragers go on quests for, in the order they're gone for - a harbor's jotun puffs and
-		/// magecaps from the Mistlands and an Ashlands city's fiddleheads and smoke puffs from the Ashlands, each a trip for
-		/// one Forager, the Bakery's cloudberries from the Plains, then the Brewery's raspberries and dandelions from the
-		/// Meadows. Only a Plains city's chests keep raspberries, so no other goes for them
+		/// magecaps from the Mistlands, an Ashlands city's fiddleheads and smoke puffs from the Ashlands and a Deep North
+		/// city's lingonberries, each a trip for one Forager, the Bakery's cloudberries from the Plains, then the Brewery's
+		/// raspberries and dandelions from the Meadows. Only a Plains city's chests keep raspberries, so no other goes for them
 		/// </summary>
-		internal static readonly string[] Foraged = { QuestLoot.JotunPuffs, QuestLoot.Magecap, CityFood.Fiddlehead, CityFood.SmokePuff, CityFood.Cloudberry, "Raspberry", "Dandelion" };
+		internal static readonly string[] Foraged = { QuestLoot.JotunPuffs, QuestLoot.Magecap, CityFood.Fiddlehead, CityFood.SmokePuff, CityFood.Lingonberry, CityFood.Cloudberry, "Raspberry", "Dandelion" };
 
 		/// <summary>
 		/// How few cloudberries send the Foragers of a city past the Plains there for more, 3 batches of stamina mead - the
@@ -84,7 +84,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a kind of city's Foragers go on quests for a plant - for the Mistlands' mushrooms only a
-		/// harbor's, and for the Ashlands' plants only an Ashlands city's, though every city's chests have a place for them
+		/// harbor's, for the Ashlands' plants only an Ashlands city's and for lingonberries only a Deep North city's, though
+		/// every city's chests have a place for them
 		/// </summary>
 		/// <param name="city">The kind of city</param>
 		/// <param name="plant">The plant's prefab name, one of Foraged</param>

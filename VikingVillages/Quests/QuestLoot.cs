@@ -67,8 +67,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The prefab names of what foraging picks, by the biome it grows in, by VikingGear's order - the Swamp's turnip
-		/// seeds and the Mountains' onion seeds being no food, and the Mistlands' mushrooms and the Ashlands' plants picked
-		/// only by name (see OnlyByName), so only foraging for them goes there
+		/// seeds and the Mountains' onion seeds being no food, and the Mistlands' mushrooms, the Ashlands' plants and the
+		/// Deep North's lingonberries picked only by name (see OnlyByName), so only foraging for them goes there
 		/// </summary>
 		private static readonly string[][] Forage =
 		{
@@ -78,7 +78,8 @@ namespace VikingVillages
 			new[] { "OnionSeeds" },
 			new[] { "Cloudberry" },
 			new[] { JotunPuffs, Magecap },
-			new[] { CityFood.Fiddlehead, CityFood.SmokePuff }
+			new[] { CityFood.Fiddlehead, CityFood.SmokePuff },
+			new[] { CityFood.Lingonberry }
 		};
 
 		/// <summary>
@@ -642,14 +643,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether foraging picks a plant only when it's for that plant - the Mistlands' mushrooms and the Ashlands'
-		/// fiddleheads and smoke puffs, as foraging for food brings home far more from the Plains' cloudberries
+		/// Checks whether foraging picks a plant only when it's for that plant - the Mistlands' mushrooms, the Ashlands'
+		/// fiddleheads and smoke puffs and the Deep North's lingonberries, as foraging for food brings home far more from the
+		/// Plains' cloudberries
 		/// </summary>
 		/// <param name="plant">The plant's prefab name</param>
 		/// <returns>True when it does</returns>
 		internal static bool OnlyByName(string plant)
 		{
-			return(PickedByName(ResourceBook.Mistlands, plant) || PickedByName(ResourceBook.AshLands, plant));
+			return(PickedByName(ResourceBook.Mistlands, plant) || PickedByName(ResourceBook.AshLands, plant) || PickedByName(ResourceBook.DeepNorth, plant));
 		}
 
 		/// <summary>
@@ -660,7 +662,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool PickedByName(int biome, string plant)
 		{
-			return((biome == ResourceBook.Mistlands || biome == ResourceBook.AshLands) && System.Array.IndexOf(Forage[biome], plant) >= 0);
+			return(biome >= ResourceBook.Mistlands && biome < Forage.Length && System.Array.IndexOf(Forage[biome], plant) >= 0);
 		}
 
 		/// <summary>
@@ -777,8 +779,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how often an Ashlands city's hunt for meat takes each prey, by the meat the city is short of (see
-		/// KillsToFill)
+		/// Works out how often an Ashlands or Deep North city's hunt for meat takes each prey, by the meat the city is short
+		/// of (see KillsToFill)
 		/// </summary>
 		/// <param name="village">The village or city</param>
 		/// <param name="prey">The prey it hunts, by prefab name</param>
@@ -786,7 +788,8 @@ namespace VikingVillages
 		/// meat these drop</returns>
 		private static List<float> CityHuntWeights(Village village, List<string> prey)
 		{
-			if (!village.IsCity() || CityKind.BaseOf(village.Zdo) != CityKind.Ashlands)
+			CityKind city = CityKind.BaseOf(village);
+			if (city != CityKind.Ashlands && city != CityKind.DeepNorth)
 			{
 				return(null);
 			}
@@ -917,8 +920,8 @@ namespace VikingVillages
 				if (record.Kind == QuestKind.Hunt)
 				{
 					List<string> prey = Hunted(biome, record.Item);
-					// Hunting for food, the prey that drop more meat are taken more often, or for an Ashlands city, those
-					// whose meat it's shorter of
+					// Hunting for food, the prey that drop more meat are taken more often, or for an Ashlands or Deep
+					// North city, those whose meat it's shorter of
 					List<float> weights = ((record.Item.Length == 0) ? (CityHuntWeights(village, prey) ?? prey.ConvertAll((string kind) => FoodOf(TableOf(kind), IsFood))) : null);
 					taken = RollHunts(prey, weights, biome, members, skill, spaces, most, rng, rolled, out int[] spent);
 					for (int i = 0; i < taken.Length; i++)
