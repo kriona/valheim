@@ -257,7 +257,7 @@ namespace VikingVillages
 		/// Gets the names on a village's portal signs - the villages its portals lead to
 		/// </summary>
 		/// <param name="village">The village, or null</param>
-		/// <returns>The names, trimmed, matched in any case</returns>
+		/// <returns>The names, trimmed and without the sign's color, matched in any case</returns>
 		private static HashSet<string> PortalNames(Village village)
 		{
 			HashSet<string> linked = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
@@ -271,7 +271,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				string text = instance.Key.GetString(ZDOVars.s_text).Trim();
+				string text = instance.Key.GetString(ZDOVars.s_text).RemoveRichTextTags().Trim();
 				if (text.Length > 0)
 				{
 					linked.Add(text);

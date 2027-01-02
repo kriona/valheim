@@ -60,6 +60,11 @@ namespace VikingVillages
 		private const string SignPrefab = "sign";
 
 		/// <summary>
+		/// What a portal's sign starts with, before the village's name, for white text
+		/// </summary>
+		private const string SignColor = "<color=white>";
+
+		/// <summary>
 		/// The biomes whose villages get a portal, and those the village on its other side can be in
 		/// </summary>
 		private const Heightmap.Biome PortalBiomes = Heightmap.Biome.AshLands | Heightmap.Biome.DeepNorth;
@@ -821,7 +826,7 @@ namespace VikingVillages
 			{
 				view.GetZDO().Set(SignKey, true);
 			}
-			VillageSigns.Rewrite(sign, text, "", "");
+			VillageSigns.Rewrite(sign, SignColor + text, "", "");
 			return(true);
 		}
 
@@ -920,11 +925,11 @@ namespace VikingVillages
 			view.GetZDO().Set(SignKey, true);
 			if (links.TryGetValue(generator.m_uid, out Link link) && link.Up && link.Name.Length > 0)
 			{
-				VillageSigns.Rewrite(instance, link.Name, link.Author, "");
+				VillageSigns.Rewrite(instance, SignColor + link.Name, link.Author, "");
 			}
 			else
 			{
-				VillageSigns.Rewrite(instance, generator.GetString(LinkSignTextKey), "", "");
+				VillageSigns.Rewrite(instance, SignColor + generator.GetString(LinkSignTextKey), "", "");
 			}
 			return(true);
 		}
