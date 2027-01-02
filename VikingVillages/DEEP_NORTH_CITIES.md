@@ -220,7 +220,7 @@ In the order to build it, on top of what an Ashlands city adds:
 2. **Diets and cooking:** the diets, feast, mages' food, the Dvergr's blubber and the stockpile, with their chests and signs
 3. **Foraging for lingonberries,** which no quest picks today
 4. **Hunts** for moose meat and seal blubber, each by how short it is
-5. **Seasoning of the Gourd** in `CitySpice`. The Bog Witch sells it to players only once the Deep North's boss is dead, which the Vikings' trips needn't wait for, as with the other spices
+5. **Seasoning of the Gourd** (built): see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md
 6. **Loading through portals** in `Shared\Areas\`, with Loadstone's new setting (built)
 7. **The Meadows farm:** finding it a site in the Meadows, leveling the ground, and building its fields, portal and building
 8. **Working away from the city:** fields, chests and chores all take a city to be one place around its plaza, so they have to learn of a second. The Farmer and Farm Guard also have to walk through the portal and back while both ends are loaded

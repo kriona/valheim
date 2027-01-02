@@ -51,6 +51,7 @@ namespace VikingVillages
 				case QuestKind.BuySpice:
 				case QuestKind.BuyMistlandsSpice:
 				case QuestKind.BuyAshlandsSpice:
+				case QuestKind.BuyDeepNorthSpice:
 				case QuestKind.BuyBait:
 				case QuestKind.BuySupplies:
 				case QuestKind.SellExcess:

@@ -7,8 +7,8 @@ namespace VikingVillages
 	/// spice, when it goes, how much it buys, and the coins only spice may spend
 	/// </summary>
 	/// <remarks>
-	/// She sells players the Plains spice only once Yagluth is dead, the Mistlands' once the Queen is and the Ashlands' once
-	/// Fader is, which the vikings' trips don't wait for
+	/// She sells players the Plains spice only once Yagluth is dead, the Mistlands' once the Queen is, the Ashlands' once
+	/// Fader is and the Deep North's once its boss is, which the vikings' trips don't wait for
 	/// </remarks>
 	internal static class CitySpice
 	{
@@ -32,11 +32,12 @@ namespace VikingVillages
 		internal const int Stockpile = 100;
 
 		/// <summary>
-		/// A Plains city's spice, 5 or so a day, and a harbor's and an Ashlands city's, 2 a day
+		/// A Plains city's spice, 5 or so a day, and a harbor's, an Ashlands city's and a Deep North city's, 2 a day
 		/// </summary>
 		internal static readonly Feasts Plains = new Feasts { Trip = QuestKind.BuySpice, Item = ResourceBook.Spice, LowAt = 16, Week = 40, Stockpile = Stockpile };
 		internal static readonly Feasts Harbor = new Feasts { Trip = QuestKind.BuyMistlandsSpice, Item = ResourceBook.MistlandsSpice, LowAt = 6, Week = 14, Stockpile = 40 };
 		internal static readonly Feasts Ashlands = new Feasts { Trip = QuestKind.BuyAshlandsSpice, Item = ResourceBook.AshlandsSpice, LowAt = 6, Week = 14, Stockpile = 40 };
+		internal static readonly Feasts DeepNorth = new Feasts { Trip = QuestKind.BuyDeepNorthSpice, Item = ResourceBook.DeepNorthSpice, LowAt = 6, Week = 14, Stockpile = 40 };
 
 		/// <summary>
 		/// The coins past which a city stockpiles spice, and the fewest sets a trip for that is worth
@@ -46,8 +47,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The coins a city keeps back for spice alone, beside those it keeps for food (see CityBuying.CoinReserve) - the
-		/// next 3 sets of a Plains city's at the Bog Witch's 160 each, 2 of a harbor's at 180 or 2 of an Ashlands city's at
-		/// 200
+		/// next 3 sets of a Plains city's at the Bog Witch's 160 each, 2 of a harbor's at 180, 2 of an Ashlands city's at 200
+		/// or 2 of a Deep North city's at 220
 		/// </summary>
 		internal const int CoinReserve = 480;
 
@@ -61,6 +62,10 @@ namespace VikingVillages
 			if (city == CityKind.Ashlands)
 			{
 				return(Ashlands);
+			}
+			if (city == CityKind.DeepNorth)
+			{
+				return(DeepNorth);
 			}
 			return((city == CityKind.Harbor) ? Harbor : Plains);
 		}

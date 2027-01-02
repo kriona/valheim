@@ -123,6 +123,7 @@ namespace VikingVillages
 				case QuestKind.BuySpice:
 				case QuestKind.BuyMistlandsSpice:
 				case QuestKind.BuyAshlandsSpice:
+				case QuestKind.BuyDeepNorthSpice:
 				case QuestKind.BuyBait:
 					return((roadBiome >= 0) ? roadBiome : QuestTargets.BiomeOf(kind, item, villageBiome));
 				default:

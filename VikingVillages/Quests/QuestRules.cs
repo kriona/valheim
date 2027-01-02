@@ -652,6 +652,7 @@ namespace VikingVillages
 			{ QuestKind.BuySpice, 120f },
 			{ QuestKind.BuyMistlandsSpice, 120f },
 			{ QuestKind.BuyAshlandsSpice, 120f },
+			{ QuestKind.BuyDeepNorthSpice, 120f },
 			{ QuestKind.BuyBait, 120f },
 			{ QuestKind.BuySupplies, 120f },
 			{ QuestKind.SellExcess, 60f },

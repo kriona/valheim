@@ -46,7 +46,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks which spice each kind of city's feasts take, and that both trips count as spice
+		/// Checks which spice each kind of city's feasts take, and that every one's trip counts as spice
 		/// </summary>
 		[Fact]
 		public void EachCityBuysItsOwnSpice()
@@ -57,12 +57,14 @@ namespace VikingVillages.Tests
 			Assert.True(CitySpice.IsTrip(QuestKind.BuyMistlandsSpice));
 			Assert.Equal(ResourceBook.AshlandsSpice, CitySpice.For(CityKind.Ashlands).Item);
 			Assert.True(CitySpice.IsTrip(QuestKind.BuyAshlandsSpice));
+			Assert.Equal(ResourceBook.DeepNorthSpice, CitySpice.For(CityKind.DeepNorth).Item);
+			Assert.True(CitySpice.IsTrip(QuestKind.BuyDeepNorthSpice));
 			Assert.False(CitySpice.IsTrip(QuestKind.BuyBait));
 			foreach (CityKind city in CityKind.All)
 			{
 				Assert.Equal(CitySpice.For(city).Item, CitySpice.BoughtBy(CitySpice.For(city).Trip).Item);
 			}
-			Assert.True(CitySpice.CoinReserve >= 2 * 200);
+			Assert.True(CitySpice.CoinReserve >= 2 * 220);
 			Assert.Equal(6, CitySpice.SetsToStockpile(CitySpice.Harbor, 10, 5, 180, 10000, 10000));
 		}
 

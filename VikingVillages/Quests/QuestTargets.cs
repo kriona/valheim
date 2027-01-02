@@ -520,6 +520,7 @@ namespace VikingVillages
 				case QuestKind.BuySpice:
 				case QuestKind.BuyMistlandsSpice:
 				case QuestKind.BuyAshlandsSpice:
+				case QuestKind.BuyDeepNorthSpice:
 					return("bogwitch_camp");
 				case QuestKind.KillEikthyr:
 					return("eikthyrnir");
@@ -611,6 +612,7 @@ namespace VikingVillages
 				case QuestKind.BuySpice:
 				case QuestKind.BuyMistlandsSpice:
 				case QuestKind.BuyAshlandsSpice:
+				case QuestKind.BuyDeepNorthSpice:
 					return(ResourceBook.Swamp);
 				case QuestKind.HuntGoblins:
 				case QuestKind.HuntViles:
