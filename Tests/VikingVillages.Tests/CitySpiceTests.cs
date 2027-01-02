@@ -55,7 +55,14 @@ namespace VikingVillages.Tests
 			Assert.Equal(ResourceBook.MistlandsSpice, CitySpice.For(CityKind.Harbor).Item);
 			Assert.True(CitySpice.IsTrip(QuestKind.BuySpice));
 			Assert.True(CitySpice.IsTrip(QuestKind.BuyMistlandsSpice));
+			Assert.Equal(ResourceBook.AshlandsSpice, CitySpice.For(CityKind.Ashlands).Item);
+			Assert.True(CitySpice.IsTrip(QuestKind.BuyAshlandsSpice));
 			Assert.False(CitySpice.IsTrip(QuestKind.BuyBait));
+			foreach (CityKind city in CityKind.All)
+			{
+				Assert.Equal(CitySpice.For(city).Item, CitySpice.BoughtBy(CitySpice.For(city).Trip).Item);
+			}
+			Assert.True(CitySpice.CoinReserve >= 2 * 200);
 			Assert.Equal(6, CitySpice.SetsToStockpile(CitySpice.Harbor, 10, 5, 180, 10000, 10000));
 		}
 

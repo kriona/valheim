@@ -2,7 +2,7 @@
 
 The plan for the cities of the Ashlands, where Vikings and Dvergr live together as they do in a harbor. It covers their food, and how traders reach them. [CITIES.md](CITIES.md) has what every city shares, and [MISTLANDS_CITIES.md](MISTLANDS_CITIES.md) the harbors it's compared with here.
 
-**Status, 2027-01-01:** nothing is built. Everything is suggested unless it says decided. Recipes, food stats and how plants grow are checked against the game's files, and what's left to settle is in [To Check](#to-check).
+**Status, 2027-01-01:** being built, though no city is placed yet (see [What the Mod Needs](#what-the-mod-needs)). Everything is suggested unless it says decided or built. Recipes, food stats and how plants grow are checked against the game's files, and what's left to settle is in [To Check](#to-check).
 
 ## Decided
 
@@ -158,12 +158,12 @@ Asksvin hides pay for it. Hunting only the meat the city needs brings about 59 h
 
 In the order to build it:
 
-1. **An Ashlands kind of city** (`CityKind`). About 80 checks across 44 files only ask whether a city is a harbor, so each needs sorting by what it's really about: Dvergr living there, standing over water, or Mistlands food
+1. **An Ashlands kind of city** (built): `CityKind.Ashlands`, with its professions, names and Watch
 2. **Diets and cooking:** the diets, feast, mages' food, the Dvergr's asksvin tails and the stockpile, with their chests and signs. `CityFood` and `HarborMageFood` only know the Plains and the harbor
 3. **Crops inside the walls:** onions under the dome, which `Crops.GrowsOn` takes no account of, and vines, which only villages plant today
 4. **Foraging** for fiddleheads and smoke puffs as a city's quest
 5. **Hunts** for asksvin tails and volture meat, each by how short it is
-6. **Fiery spice** in `CitySpice`. The Bog Witch sells it to players only once Fader is dead, which the Vikings' trips needn't wait for, as with the other spices
+6. **Fiery spice** (built): see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md
 7. **Traders:** Mistlands traders every 2 days with the stock above, who only bring one stack of sap and only buy magecaps today, and the Merchants' buying and selling
 8. **Traders on valkyries,** taking turns at the [landing spot](#the-landing-spot) and flying out again. Travelers from the Mistlands already fly in and have their valkyries roost on roofs, and a harbor's valkyries already take turns at theirs
 9. **Fueling the shield generators,** the Maintenance Worker's job, with charred bones

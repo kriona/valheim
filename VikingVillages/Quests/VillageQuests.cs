@@ -5660,7 +5660,7 @@ namespace VikingVillages
 			else if (CitySpice.IsTrip(choice.Kind))
 			{
 				// A week of it as if the city had none, or as much as it can pay for
-				CitySpice.Feasts spice = ((choice.Kind == CitySpice.Harbor.Trip) ? CitySpice.Harbor : CitySpice.Plains);
+				CitySpice.Feasts spice = CitySpice.BoughtBy(choice.Kind);
 				QuestRule rule = book.RuleOf(spice.Trip);
 				int sets = Mathf.Max(1, CitySpice.SetsNeeded(spice, 0, rule.Stack, rule.Coins, CityFoodTrips.PurseOf(holdings)));
 				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(spice.Item, sets) };

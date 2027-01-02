@@ -141,6 +141,10 @@ namespace VikingVillages.Tests
 			Assert.Equal(ResourceBook.Mistlands, book.RuleOf(QuestKind.BuyMistlandsSpice).MinBiome);
 			Assert.Equal("bogwitch_camp", QuestTargets.LocationOf(QuestKind.BuyMistlandsSpice));
 			Assert.Equal(ResourceBook.Swamp, QuestTargets.BiomeOf(QuestKind.BuyMistlandsSpice, "", ResourceBook.Mistlands));
+			// And an Ashlands city's
+			Assert.Equal(ResourceBook.AshLands, book.RuleOf(QuestKind.BuyAshlandsSpice).MinBiome);
+			Assert.Equal("bogwitch_camp", QuestTargets.LocationOf(QuestKind.BuyAshlandsSpice));
+			Assert.Equal(ResourceBook.Swamp, QuestTargets.BiomeOf(QuestKind.BuyAshlandsSpice, "", ResourceBook.AshLands));
 		}
 
 		[Theory]

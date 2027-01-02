@@ -86,6 +86,7 @@ namespace VikingVillages
 			{ QuestKind.BuyBarley, "buying barley" },
 			{ QuestKind.BuySpice, "trading with the Bog Witch" },
 			{ QuestKind.BuyMistlandsSpice, "trading with the Bog Witch" },
+			{ QuestKind.BuyAshlandsSpice, "trading with the Bog Witch" },
 			{ QuestKind.BuyBait, "trading with Haldor" },
 			{ QuestKind.BuySupplies, "buying supplies" },
 			{ QuestKind.SellExcess, "selling goods" },

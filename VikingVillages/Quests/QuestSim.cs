@@ -177,6 +177,7 @@ namespace VikingVillages
 			{ QuestKind.BuyBarley, 0.05f },
 			{ QuestKind.BuySpice, 0.05f },
 			{ QuestKind.BuyMistlandsSpice, 0.05f },
+			{ QuestKind.BuyAshlandsSpice, 0.05f },
 			{ QuestKind.BuyBait, 0.05f },
 			{ QuestKind.BuySupplies, 0.05f },
 			{ QuestKind.SellExcess, 0.05f },
