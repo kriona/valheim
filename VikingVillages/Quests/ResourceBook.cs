@@ -777,6 +777,8 @@ namespace VikingVillages
 			Brings("Cloudberry", QuestKind.Forage, Plains);
 			Brings(QuestLoot.JotunPuffs, QuestKind.Forage, Mistlands);
 			Brings(QuestLoot.Magecap, QuestKind.Forage, Mistlands);
+			Brings(CityFood.Fiddlehead, QuestKind.Forage, AshLands);
+			Brings(CityFood.SmokePuff, QuestKind.Forage, AshLands);
 			Chops("Wood", Meadows, "Beech1");
 			Chops("FineWood", Meadows, "Birch1");
 			Chops("RoundLog", BlackForest, "Pinetree_01");

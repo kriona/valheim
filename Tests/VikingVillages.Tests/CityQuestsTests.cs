@@ -502,7 +502,8 @@ namespace VikingVillages.Tests
 		[InlineData(ResourceBook.Mistlands, 0, 60, false, 0)]
 		[InlineData(ResourceBook.Mistlands, 1, 60, true, 1)]
 		[InlineData(ResourceBook.Mistlands, 4, 60, false, 1)]
-		public void OneForagerCanGoToTheMeadowsOrTheMistlands(int biome, int available, int village, bool cloudberriesWait, int expected)
+		[InlineData(ResourceBook.AshLands, 2, 60, false, 1)]
+		public void OneForagerCanGoToTheMeadowsOrPastThePlains(int biome, int available, int village, bool cloudberriesWait, int expected)
 		{
 			QuestRule forage = new QuestRule { Kind = QuestKind.Forage, Vikings = 1, PlainsVikings = 2, MaxVikings = 2 };
 			int spare = System.Math.Min(available, village - QuestRules.MinHome);
@@ -525,6 +526,8 @@ namespace VikingVillages.Tests
 				Assert.True(CityQuests.GoesTo(CityKind.Harbor, kind, ResourceBook.Meadows, Forager, false));
 				Assert.False(CityQuests.GoesTo(CityKind.Harbor, kind, ResourceBook.Meadows, Forager, true));
 				Assert.False(CityQuests.GoesTo(CityKind.Harbor, kind, ResourceBook.Meadows, Adventurer, false));
+				Assert.True(CityQuests.GoesTo(CityKind.Ashlands, kind, ResourceBook.Meadows, Forager, false));
+				Assert.False(CityQuests.GoesTo(CityKind.Ashlands, kind, ResourceBook.Meadows, Forager, true));
 				Assert.True(CityQuests.GoesTo(CityKind.Plains, kind, ResourceBook.Meadows, Adventurer, false));
 			}
 			foreach (int biome in new[] { ResourceBook.BlackForest, ResourceBook.Plains, ResourceBook.Mistlands })

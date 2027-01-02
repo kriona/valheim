@@ -134,9 +134,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a Viking whose profession goes on a city's quest goes on it to a biome - to the Meadows, a
-		/// harbor's Viking Forager forages and finds bees alone, leaving its Dvergr Foragers and those who took up Forager
-		/// for the day to the harder biomes
+		/// Checks whether a Viking whose profession goes on a city's quest goes on it to a biome - to the Meadows, the
+		/// Viking Forager of a harbor or an Ashlands city forages and finds bees alone, leaving its Dvergr Foragers and
+		/// those who took up Forager for the day to the harder biomes
 		/// </summary>
 		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
 		/// <param name="kind">The quest</param>
@@ -146,7 +146,7 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		internal static bool GoesTo(CityKind city, QuestKind kind, int biome, CityProfessions.Profession works, bool dvergr)
 		{
-			if (city != CityKind.Harbor || biome != ResourceBook.Meadows || (kind != QuestKind.Forage && kind != QuestKind.FindBees))
+			if (!city.HasDvergr || biome != ResourceBook.Meadows || (kind != QuestKind.Forage && kind != QuestKind.FindBees))
 			{
 				return(true);
 			}
@@ -333,8 +333,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many Vikings a city's forage needs - to the Meadows, the quest's own number while they can be
 		/// spared, but only those left over from its cloudberry trip while that has yet to go, and one alone when that's
-		/// all there is, PC or NPC - for a harbor's mushrooms in the Mistlands one, leaving the others for its sap - and to
-		/// the biomes between, always the quest's own number
+		/// all there is, PC or NPC - to the Mistlands or the Ashlands, for a harbor's mushrooms or an Ashlands city's
+		/// plants, one, leaving the others for its sap or the other plant - and to the biomes between, always the quest's
+		/// own number
 		/// </summary>
 		/// <param name="biome">The biome it forages in, by VikingGear's order</param>
 		/// <param name="party">The quest's own number (see QuestRule.VikingsFor)</param>
@@ -344,7 +345,7 @@ namespace VikingVillages
 		/// <returns>How many</returns>
 		internal static int ForageParty(int biome, int party, int spare, bool cloudberriesWait)
 		{
-			if (biome == ResourceBook.Mistlands)
+			if (biome >= ResourceBook.Mistlands)
 			{
 				return(1);
 			}

@@ -161,7 +161,7 @@ In the order to build it:
 1. **An Ashlands kind of city** (built): `CityKind.Ashlands`, with its professions, names and Watch
 2. **Diets and cooking** (built): see [An Ashlands City's Food](CITYFOOD.md#an-ashlands-citys-food) in CITYFOOD.md
 3. **Crops inside the walls:** onions under the dome, which `Crops.GrowsOn` takes no account of, and vines, which only villages plant today
-4. **Foraging** for fiddleheads and smoke puffs as a city's quest
+4. **Foraging** for fiddleheads and smoke puffs (built): see [Hunting and Foraging for a City](QUESTS.md#hunting-and-foraging-for-a-city) in QUESTS.md
 5. **Hunts** for asksvin tails and volture meat, each by how short it is
 6. **Fiery spice** (built): see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md
 7. **Traders:** Mistlands traders every 2 days with the stock above, who only bring one stack of sap and only buy magecaps today, and the Merchants' buying and selling

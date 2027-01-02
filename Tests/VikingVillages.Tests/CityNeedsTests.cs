@@ -330,6 +330,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only an Ashlands city's Foragers go for fiddleheads and smoke puffs, once there's room for a full
+		/// day's, and not for the Mistlands' mushrooms, which it buys
+		/// </summary>
+		/// <param name="plant">The plant's prefab name</param>
+		/// <param name="kept">How many the city keeps</param>
+		/// <param name="haul">How many a full day brings home</param>
+		[Theory]
+		[InlineData(CityFood.Fiddlehead, AshlandsSupplies.FiddleheadsKept, 36)]
+		[InlineData(CityFood.SmokePuff, AshlandsSupplies.SmokePuffsKept, 12)]
+		public void OnlyAnAshlandsCityForagesForItsPlants(string plant, int kept, int haul)
+		{
+			Assert.True(CityNeeds.Forages(CityKind.Ashlands, plant));
+			Assert.False(CityNeeds.Forages(CityKind.Harbor, plant));
+			Assert.False(CityNeeds.Forages(CityKind.Plains, plant));
+			Assert.False(CityNeeds.Forages(CityKind.Ashlands, QuestLoot.Magecap));
+			Assert.True(CityNeeds.Forages(CityKind.Ashlands, "Dandelion"));
+			CityLedger ledger = new CityLedger { Diet = CityFood.Diet.AshlandsFeast };
+			ledger.Kept[plant] = kept;
+			ledger.Stored[plant] = kept - haul;
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(plant, haul) }, CityNeeds.Forage(ledger));
+			ledger.OnTheWay[plant] = 1;
+			Assert.Empty(CityNeeds.Forage(ledger));
+		}
+
+		/// <summary>
 		/// Checks that a harbor is low on sap below 250, what its quests are bringing home counted, and collects more past
 		/// that only with nothing else to forage and room for a whole trip's
 		/// </summary>

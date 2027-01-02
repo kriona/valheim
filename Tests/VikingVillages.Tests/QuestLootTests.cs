@@ -434,6 +434,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that fiddleheads and smoke puffs are picked only by name, a full day's foraging bringing home as many as
+		/// a player picks from 12 plants, and that an Ashlands village still forages for food in the Plains
+		/// </summary>
+		/// <param name="plant">The plant's prefab name</param>
+		/// <param name="haul">How many a full day brings home</param>
+		[Theory]
+		[InlineData(CityFood.Fiddlehead, 36)]
+		[InlineData(CityFood.SmokePuff, 12)]
+		public void AshlandsPlantsArePickedOnlyByName(string plant, int haul)
+		{
+			List<string> plants = QuestLoot.PlantsFor(ResourceBook.AshLands, plant);
+			Assert.Equal(new List<string> { plant }, plants);
+			Assert.Empty(QuestLoot.PlantsFor(ResourceBook.AshLands, ""));
+			Assert.Empty(QuestLoot.PlantsFor(ResourceBook.Mistlands, plant));
+			Assert.Equal(ResourceBook.Plains, QuestLoot.BiomeFor(QuestKind.Forage, "", ResourceBook.AshLands));
+			Assert.Equal(ResourceBook.AshLands, QuestLoot.BiomeFor(QuestKind.Forage, plant, ResourceBook.AshLands));
+			Assert.Equal(new Dictionary<string, int> { { plant, haul } }, QuestLoot.ForageHaul(plants, QuestLoot.AlongWith(ResourceBook.AshLands, plant), QuestRules.ForagePicksMost, new System.Random(7)));
+			ResourceBook book = new ResourceBook();
+			book.AddQuests();
+			Assert.Contains(book.SourcesOf(plant), (ResourceSource source) => source.Kind == SourceKind.Quest && source.MinBiome == ResourceBook.AshLands);
+		}
+
+		/// <summary>
 		/// Checks that only foraging for food brings home what grows along with its plants
 		/// </summary>
 		[Fact]

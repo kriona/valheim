@@ -3947,10 +3947,10 @@ namespace VikingVillages
 					}
 					continue;
 				}
-				// A harbor's Dvergr leave the Meadows to its Viking Forager (see CityQuests.GoesTo)
+				// A city's Dvergr leave the Meadows to its Viking Forager (see CityQuests.GoesTo)
 				if (village.IsCity() && !CityQuests.GoesTo(CityKind.BaseOf(village.Zdo), kind, questBiome, own, VikingCore.IsVillageDvergr(humanoid)))
 				{
-					tally?.Out(humanoid.m_nview.GetZDO(), "leaving the Meadows to the harbor's Viking Forager");
+					tally?.Out(humanoid.m_nview.GetZDO(), "leaving the Meadows to the city's Viking Forager");
 					continue;
 				}
 				// One the city's work orders need stays home for them (see CityWorkOrders.KeepsHome) - for a quest for the
@@ -4107,8 +4107,7 @@ namespace VikingVillages
 			int needed = (village.IsCity() ? CityQuests.Staffed(CityKind.Of(village), kind) : int.MaxValue);
 			if (cityForage)
 			{
-				// One Forager can go to the Meadows or the Mistlands alone, so a trip there and one for cloudberries or sap can
-				// be out together
+				// One Forager can go to the Meadows, the Mistlands or the Ashlands alone, so two trips can be out together
 				List<string> wanted = CityNeeds.Forage(CityLedger.Of(village)).ConvertAll((KeyValuePair<string, int> plant) => plant.Key);
 				List<string> gone = others.FindAll((QuestRecord other) => other.Kind == QuestKind.Forage).ConvertAll((QuestRecord other) => other.Item);
 				int spare = Mathf.Min(fit.Count, vikings.Count - QuestRules.MinHome);
