@@ -125,6 +125,28 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
+		/// What the prefabs the Ashlands' ruins and charred fortresses are built of start with, then their pots, braziers
+		/// and asksvin carcasses, and what the rocks that share the name start with
+		/// </summary>
+		private static readonly string[] AshlandsPieces = { "Ashlands_", "Ashland_", "ashland_pot", "MountainKit_brazier_purple", "asksvin_carrion" };
+		private const string AshlandsRock = "Ashlands_rock";
+
+		/// <summary>
+		/// Checks whether a prefab is one the Ashlands' ruins and charred fortresses are built of or hold, like their
+		/// walls, floors, pillars, gates and pots. The game doesn't give these a Piece, so they can't be told by one
+		/// </summary>
+		/// <param name="prefab">The prefab's name</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsAshlandsPiece(string prefab)
+		{
+			if (prefab.StartsWith(AshlandsRock, System.StringComparison.Ordinal))
+			{
+				return(false);
+			}
+			return(System.Array.Exists(AshlandsPieces, (string start) => prefab.StartsWith(start, System.StringComparison.Ordinal)));
+		}
+
+		/// <summary>
 		/// Gets the middle of the area around a player, on the nearest whole meter, where the ground's corners and
 		/// the stone floors' edges lie
 		/// </summary>

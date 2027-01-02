@@ -56,6 +56,33 @@ namespace KrionaDevTools.Tests
 		}
 
 		/// <summary>
+		/// Checks that what the Ashlands' ruins and fortresses are built of is told from the rocks, trees and ships named
+		/// after the Ashlands
+		/// </summary>
+		/// <param name="prefab">The prefab's name</param>
+		/// <param name="expected">Whether it's one of their pieces</param>
+		[Theory]
+		[InlineData("Ashlands_Wall_2x2", true)]
+		[InlineData("Ashlands_Wall_2x2_cornerL_top", true)]
+		[InlineData("Ashlands_Fortress_Gate_Door", true)]
+		[InlineData("Ashlands_floor_large", true)]
+		[InlineData("Ashlands_Pillar4", true)]
+		[InlineData("Ashland_Steepstair", true)]
+		[InlineData("ashland_pot3_red", true)]
+		[InlineData("MountainKit_brazier_purple", true)]
+		[InlineData("asksvin_carrion2", true)]
+		[InlineData("Ashlands_rock1", false)]
+		[InlineData("Ashlands_rock2", false)]
+		[InlineData("AshlandsTree1", false)]
+		[InlineData("VikingShip_Ashlands", false)]
+		[InlineData("TreasureChest_ashland_stone", false)]
+		[InlineData("", false)]
+		public void TellsTheAshlandsPieces(string prefab, bool expected)
+		{
+			Assert.Equal(expected, LevelGroundRules.IsAshlandsPiece(prefab));
+		}
+
+		/// <summary>
 		/// Checks that the square's middle is put on the nearest whole meter, keeping the height
 		/// </summary>
 		[Fact]

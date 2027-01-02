@@ -41,7 +41,7 @@ To use the commands on a server you join, you need to be an admin and have Serve
 
 - `circle` levels a circle instead
 - `floor` covers the ground with stone floors
-- `confirm` is needed when there are building pieces in the way. It destroys them, along with what's in any chests
+- `confirm` is needed when there are building pieces in the way, including the walls and floors of the Ashlands' ruins and fortresses. It destroys them, along with what's in any chests
 - The game only lets ground be raised or dug 8 meters
 - `zz_undo` puts everything back, including destroyed pieces and chests
 

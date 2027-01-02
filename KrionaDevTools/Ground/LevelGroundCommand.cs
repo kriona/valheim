@@ -113,7 +113,7 @@ namespace KrionaDevTools
 			}
 			Vector3 center = LevelGroundRules.SnapCenter(player.transform.position);
 			center.y = ZoneSystem.instance.GetGroundHeight(center);
-			List<Piece> pieces = PiecesIn(center, request.Reach, request.Circle);
+			List<string> pieces = PiecesIn(center, request.Reach, request.Circle);
 			if (pieces.Count > 0 && !request.Confirm)
 			{
 				pending = new Pending { Center = center, Reach = request.Reach, Circle = request.Circle, Floor = request.Floor, AskedAt = Time.time };
@@ -182,26 +182,48 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Finds the building pieces standing in the area - players' or the world's ruins, leaving out the rocks PlanBuild
-		/// is let select (see PetrifiedPieces)
+		/// Checks whether an object is a building piece - a player's or one of the world's ruins, leaving out the rocks
+		/// PlanBuild is let select (see PetrifiedPieces)
+		/// </summary>
+		/// <param name="target">The object</param>
+		/// <returns>True when it is</returns>
+		private static bool IsPiece(GameObject target)
+		{
+			if (target.GetComponent<Piece>() != null)
+			{
+				return(!PetrifiedPieces.IsPetrified(target));
+			}
+			return(LevelGroundRules.IsAshlandsPiece(Utils.GetPrefabName(target)));
+		}
+
+		/// <summary>
+		/// Finds the building pieces standing in the area (see IsPiece)
 		/// </summary>
 		/// <param name="center">The area's middle</param>
 		/// <param name="reach">How far out it reaches, in meters</param>
 		/// <param name="circle">Whether it's a circle rather than a square</param>
-		/// <returns>The pieces</returns>
-		private static List<Piece> PiecesIn(Vector3 center, int reach, bool circle)
+		/// <returns>Each piece's name - its prefab's for one the game gives no name, like "Ashlands Wall 2x2"</returns>
+		private static List<string> PiecesIn(Vector3 center, int reach, bool circle)
 		{
-			List<Piece> pieces = new List<Piece>();
+			List<string> pieces = new List<string>();
 			foreach (ZNetView view in ZNetScene.instance.m_instances.Values)
 			{
 				if (view == null || !view.IsValid() || !LevelGroundRules.InArea(center, reach, circle,view.transform.position))
 				{
 					continue;
 				}
-				Piece piece = view.GetComponent<Piece>();
-				if (piece != null && !PetrifiedPieces.IsPetrified(view.gameObject))
+				if (!IsPiece(view.gameObject))
 				{
-					pieces.Add(piece);
+					continue;
+				}
+				Piece piece = view.GetComponent<Piece>();
+				if (piece == null)
+				{
+					pieces.Add(Utils.GetPrefabName(view.gameObject).Replace('_', ' '));
+				}
+				else
+				{
+					pieces.Add((Localization.instance != null) ? Localization.instance.Localize(piece.m_name) : piece.m_name);
 				}
 			}
 			return(pieces);
@@ -210,14 +232,13 @@ namespace KrionaDevTools
 		/// <summary>
 		/// Names the kinds of building pieces in the area, the first few with how many of each
 		/// </summary>
-		/// <param name="pieces">The pieces</param>
+		/// <param name="pieces">Each piece's name</param>
 		/// <returns>The names, like "3 Wood wall, 1 Bed"</returns>
-		private static string PieceNames(List<Piece> pieces)
+		private static string PieceNames(List<string> pieces)
 		{
 			Dictionary<string, int> counts = new Dictionary<string, int>();
-			foreach (Piece piece in pieces)
+			foreach (string name in pieces)
 			{
-				string name = ((Localization.instance != null) ? Localization.instance.Localize(piece.m_name) : piece.m_name);
 				counts.TryGetValue(name, out int count);
 				counts[name] = count + 1;
 			}
@@ -281,7 +302,7 @@ namespace KrionaDevTools
 		/// <returns>The kind, plural, or empty when it's left</returns>
 		private static string ClearedKind(GameObject target, bool isVegetation)
 		{
-			if (target.GetComponent<Piece>() != null && !PetrifiedPieces.IsPetrified(target))
+			if (IsPiece(target))
 			{
 				return("building pieces");
 			}
