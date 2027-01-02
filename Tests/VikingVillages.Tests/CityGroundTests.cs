@@ -89,6 +89,39 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city leaves no lava inside its walls, in its moat, on its farms' leveled ground or its landings,
+		/// some of it on its banks, and all of it outside the ground its markers shape
+		/// </summary>
+		[Fact]
+		public void ClearsLava()
+		{
+			CityPlan plan = CityPlanTests.Make(7, CityPlanTests.ThreeGates);
+			Assert.Equal(0f, plan.LavaLeft(Vector2.zero));
+			Assert.Equal(0f, plan.LavaLeft(new Vector2(plan.Walls.Line.Max.x + (plan.MoatFrom + plan.MoatTo) / 2f, 0f)));
+			Assert.Equal(0f, plan.LavaLeft(Bank(plan, CityPlan.LavaClear)));
+			Assert.InRange(plan.LavaLeft(Bank(plan, (CityPlan.LavaClear + CityPlan.LavaFull) / 2f)), 0.4f, 0.6f);
+			Assert.Equal(1f, plan.LavaLeft(Bank(plan, CityPlan.LavaFull + 0.1f)));
+			Assert.NotEmpty(plan.Farms);
+			CityLayout.Box around = plan.Site.Grow(20f);
+			for (float x = around.Min.x; x <= around.Max.x; x += PointSpacing)
+			{
+				for (float z = around.Min.y; z <= around.Max.y; z += PointSpacing)
+				{
+					Vector2 point = new Vector2(x, z);
+					float left = plan.LavaLeft(point);
+					if (plan.Farms.Exists((CityFarms.Farm farm) => farm.DistanceFrom(point, CityPlan.FarmMargin) <= 0f) || plan.Landings.Exists((CityFarms.Farm landing) => landing.Box.Contains(point)))
+					{
+						Assert.True(left == 0f, "lava is left on the leveled ground at " + point);
+					}
+					if (!plan.InSite(point))
+					{
+						Assert.True(left == 1f, "lava is taken out of the world's own ground at " + point);
+					}
+				}
+			}
+		}
+
+		/// <summary>
 		/// Finds a point on the city's bank, a distance out past its moat, away from its farms and landings - in the
 		/// middle of the first side of its walls with no farm or landing banking over it
 		/// </summary>

@@ -9,7 +9,7 @@ namespace VikingVillages
 	/// game's limit of 8 meters up or down from the ground's own height (see TerrainComp.ApplyToHeightmap) counts from
 	/// the city's ground, and a city can be leveled however far its site lies from the world's height. Its moat is left
 	/// at the city's height here and dug by the building as a change to the ground, as deep as that limit (see
-	/// CityPlan.InMoat), so no one can dig it deeper
+	/// CityPlan.InMoat), so no one can dig it deeper. In the Ashlands, its ground has no lava either (see ClearLava)
 	/// </summary>
 	/// <remarks>
 	/// A city leaves a marker in each zone its ground reaches into - an object with nothing to see, kept with the world,
@@ -388,6 +388,7 @@ namespace VikingVillages
 				if (plan != null)
 				{
 					ShapeCity(map, plan, anchor, zdo.GetFloat(CityAnchor.LevelKey, anchor.y));
+					ClearLava(map, plan, anchor);
 				}
 			}
 		}
@@ -511,6 +512,54 @@ namespace VikingVillages
 					int index = i * size + j;
 					map.m_heights[index] = HeightAt(plan, point, map.m_heights[index] + origin.y, level, false) - origin.y;
 				}
+			}
+		}
+
+		/// <summary>
+		/// Takes the Ashlands' lava out of a city's ground in a heightmap, leaving plain ash (see CityPlan.LavaLeft)
+		/// </summary>
+		/// <remarks>
+		/// The game reads lava from the alpha of the ground's paint (see Heightmap.GetLava). The terrain compiler puts
+		/// the cells painted or hoed over the heightmap's right after this, each with the alpha it had as it was painted,
+		/// so its cells lose their lava too. Only the Ashlands' alpha is lava - in other biomes it's how much grows there
+		/// </remarks>
+		/// <param name="map">The heightmap, holding the world's own paint</param>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		private static void ClearLava(Heightmap map, CityPlan plan, Vector3 anchor)
+		{
+			if (WorldGenerator.instance == null || WorldGenerator.instance.GetBiome(anchor.x, anchor.z) != Heightmap.Biome.AshLands)
+			{
+				return;
+			}
+			int size = map.m_width + 1;
+			int half = size / 2;
+			Vector3 origin = map.transform.position;
+			Color[] mask = map.m_paintMask.GetPixels();
+			TerrainComp terrain = (map.IsDistantLod ? null : TerrainComp.FindTerrainCompiler(origin));
+			Color[] painted = ((terrain != null && terrain.m_initialized && terrain.m_paintMask.Length == mask.Length) ? terrain.m_paintMask : null);
+			bool changed = false;
+			for (int index = 0; index < mask.Length; index++)
+			{
+				if (mask[index].a <= 0f)
+				{
+					continue;
+				}
+				float left = plan.LavaLeft(CityPlan.CellSpot(origin, anchor, half, map.m_scale, index / size, index % size));
+				if (left >= 1f)
+				{
+					continue;
+				}
+				mask[index].a *= left;
+				changed = true;
+				if (painted != null)
+				{
+					painted[index].a = Mathf.Min(painted[index].a, mask[index].a);
+				}
+			}
+			if (changed)
+			{
+				map.m_paintMask.SetPixels(mask);
 			}
 		}
 	}

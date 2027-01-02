@@ -1993,6 +1993,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far past the moat and the ground the farms level a city in the Ashlands has no lava at all, in meters -
+		/// past the landings outside its gates - and how far past them the world's lava is back in full, within the
+		/// ground its Areas take in
+		/// </summary>
+		internal const float LavaClear = 8f;
+		internal const float LavaFull = Blend;
+
+		/// <summary>
+		/// Gets how much of the world's lava a city leaves at a point - none out to LavaClear past its moat and the
+		/// ground its farms level, and all of it from LavaFull on, easing from one to the other
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>The share of the lava left, from 0 to 1</returns>
+		internal float LavaLeft(Vector2 point)
+		{
+			float distance = DistanceOutside(Walls.Line.Grow(MoatTo), point);
+			foreach (CityFarms.Farm farm in Farms)
+			{
+				distance = Mathf.Min(distance, farm.DistanceFrom(point, FarmMargin));
+			}
+			return(Smooth((distance - LavaClear) / (LavaFull - LavaClear)));
+		}
+
+		/// <summary>
 		/// Eases how far across a bank a point lies, so the bank starts and ends flat
 		/// </summary>
 		/// <param name="t">How far across it the point lies, 0 at its foot and 1 at its top, clamped to that</param>

@@ -57,6 +57,12 @@ namespace VikingVillages
 		private const float LavaMask = 0.6f;
 
 		/// <summary>
+		/// How far from a city's middle the lava it cleared is looked for, in meters - past the corners of the largest
+		/// city's ground, farms included
+		/// </summary>
+		private const float CityLavaReach = 300f;
+
+		/// <summary>
 		/// How far below the sea's surface the Ashlands' ground has to be for its water to be crossed by boat rather than
 		/// waded, in meters - the Ashlands' sea counting as its biome's ground in the world's plan, not the ocean's
 		/// </summary>
@@ -857,9 +863,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Reads a square of the world's map from its plan - the sea is crossed by boat, the Ashlands' deep water too, the
-		/// Ashlands' lava and the water past WorldEdge can't be crossed at all, the sea out where the Ashlands' water
-		/// boils burns a boat not made for it (see Ship.TakeAshlandsDamage), and a river, lake or water off a shore too
-		/// deep to wade is swum, or sailed when it's deep enough for a boat (see SailDepth)
+		/// Ashlands' lava, but for what a city cleared (see CityLavaLeft), and the water past WorldEdge can't be crossed at
+		/// all, the sea out where the Ashlands' water boils burns a boat not made for it (see Ship.TakeAshlandsDamage), and
+		/// a river, lake or water off a shore too deep to wade is swum, or sailed when it's deep enough for a boat (see
+		/// SailDepth)
 		/// </summary>
 		/// <param name="x">The point's x</param>
 		/// <param name="z">The point's z</param>
@@ -888,7 +895,7 @@ namespace VikingVillages
 				}
 				else
 				{
-					cell.Open = (mask.a <= LavaMask);
+					cell.Open = (mask.a <= LavaMask || mask.a * CityLavaLeft(x, z) <= LavaMask);
 				}
 			}
 			if (cell.Sea)
@@ -896,6 +903,36 @@ namespace VikingVillages
 				cell.Burning = (WorldGenerator.GetAshlandsOceanGradient(x, z) > 0f);
 			}
 			return(cell);
+		}
+
+		/// <summary>
+		/// Gets how much of the world's lava the cities built leave at a point (see CityPlan.LavaLeft) - only on the
+		/// server, which plans the roads and knows every city
+		/// </summary>
+		/// <param name="x">The point's x</param>
+		/// <param name="z">The point's z</param>
+		/// <returns>The share of the lava left, from 0 to 1</returns>
+		private static float CityLavaLeft(float x, float z)
+		{
+			float left = 1f;
+			if (ZNet.instance == null || !ZNet.instance.IsServer() || ZDOMan.instance == null)
+			{
+				return(left);
+			}
+			foreach (KeyValuePair<Vector3, ZDO> spot in VillageSpots())
+			{
+				// The game uses a destroyed ZDO again for another object
+				if (spot.Value == null || !CityAnchor.IsAnchor(spot.Value.GetPrefab()) || Utils.DistanceXZ(spot.Key, new Vector3(x, 0f, z)) > CityLavaReach)
+				{
+					continue;
+				}
+				CityPlan plan = CityBuilder.PlanOf(spot.Value);
+				if (plan != null)
+				{
+					left = Mathf.Min(left, plan.LavaLeft(new Vector2(x - spot.Key.x, z - spot.Key.z)));
+				}
+			}
+			return(left);
 		}
 
 		/// <summary>
