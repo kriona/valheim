@@ -208,6 +208,20 @@ namespace VikingVillages
 		/// <returns>True when one is</returns>
 		private bool EnemyNear(Vector3 point, float range)
 		{
+			return(EnemyNear(point, range, out Character _));
+		}
+
+		/// <summary>
+		/// Checks whether an enemy of the viking's that fights back is within a range of a point (see EnemyNear), and
+		/// finds one
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="range">The range, in meters</param>
+		/// <param name="enemy">Set to the first one found, or null when there's none</param>
+		/// <returns>True when one is</returns>
+		private bool EnemyNear(Vector3 point, float range, out Character enemy)
+		{
+			enemy = null;
 			List<Character> near = enemySearch;
 			near.Clear();
 			Character.GetCharactersInRange(point, range, near);
@@ -215,6 +229,7 @@ namespace VikingVillages
 			{
 				if (other != humanoid && !other.IsDead() && BaseAI.IsEnemy(humanoid, other) && FightsBack(other))
 				{
+					enemy = other;
 					return(true);
 				}
 			}

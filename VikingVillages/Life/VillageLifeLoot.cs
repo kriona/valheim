@@ -617,8 +617,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether an object is loot the viking puts away - an item at rest that has lain on the ground for
 		/// DropSettle, or LootSettle for one a player dropped outside ghost mode, so what a player just put down is left a
-		/// while, and not a fish, food set out as a piece, one a viking dropped outside the village because the chests
-		/// hold enough of it, feed a viking put down for the village's hens (see FeedJob), or food and potions a viking
+		/// while, and not a fish, food set out as a piece, one a viking dropped because the chests hold enough of it (see
+		/// IsDiscarded), feed a viking put down for the village's hens (see FeedJob), or food and potions a viking
 		/// threw to a player who respawned (see GiveAid). Arrows and bolts that
 		/// dropped where they landed are loot like the rest, put away for the village's archers. A viking's tombstone is
 		/// loot while it holds any (see IsGraveLoot)
@@ -631,12 +631,12 @@ namespace VikingVillages
 			{
 				return(IsGraveLoot(view));
 			}
-			if (!view.IsValid() || view.GetZDO().GetBool(DiscardKey) || view.GetZDO().GetBool(FeedKey) || view.GetZDO().GetBool(CityRespawnAid.GiftKey))
+			if (!view.IsValid() || view.GetZDO().GetBool(FeedKey) || view.GetZDO().GetBool(CityRespawnAid.GiftKey))
 			{
 				return(false);
 			}
 			ItemDrop drop = view.GetComponent<ItemDrop>();
-			if (drop == null || drop.m_itemData == null || drop.m_itemData.m_shared == null || drop.IsPiece() || view.GetComponent<Fish>() != null)
+			if (drop == null || IsDiscarded(drop) || drop.m_itemData == null || drop.m_itemData.m_shared == null || drop.IsPiece() || view.GetComponent<Fish>() != null)
 			{
 				return(false);
 			}
@@ -651,6 +651,27 @@ namespace VikingVillages
 			// ghost mode drops is taken like a kill's
 			bool playerDrop = (!drop.m_autoPickup && !view.GetZDO().GetBool(GhostPlayers.GhostDropKey));
 			return(drop.GetTimeSinceSpawned() >= (playerDrop ? LootSettle : DropSettle) && ItemOf(drop) != null);
+		}
+
+		/// <summary>
+		/// Checks whether an item is one a viking dropped because no chest takes it, which is left lying to despawn. One
+		/// put down inside a village, where nothing despawns, is loot again after DiscardRetryTime, so a viking puts it
+		/// away or carries it out
+		/// </summary>
+		/// <param name="drop">The item, whose ZDO is valid</param>
+		/// <returns>True when it's left lying</returns>
+		private static bool IsDiscarded(ItemDrop drop)
+		{
+			if (!drop.m_nview.GetZDO().GetBool(DiscardKey))
+			{
+				return(false);
+			}
+			if (drop.GetTimeSinceSpawned() < DiscardRetryTime)
+			{
+				return(true);
+			}
+			Village around = Village.Find(drop.transform.position);
+			return(around == null || !around.Contains(drop.transform.position));
 		}
 
 		/// <summary>

@@ -1088,20 +1088,9 @@ namespace VikingVillages
 			{
 				villageStacks = StacksIn(item, chests);
 			}
-			// Only how many coins are kept goes by whether the village is a city, so it's looked up only for them
-			bool city = (GoldLedger.IsCoins(PrefabNames.Of(item)) && InCity(chest));
-			return(ChestRoomFor(kind, slots, store.m_inventory.Count, woodSlots, holdsFood, holdsItem, (counted ? villageStacks : 0), KeptStacks(item, city), stackRoom, maxStack));
-		}
-
-		/// <summary>
-		/// Checks whether a chest stands in a city, one a player built there included
-		/// </summary>
-		/// <param name="chest">The chest</param>
-		/// <returns>True when it does</returns>
-		private static bool InCity(Container chest)
-		{
-			Village around = Village.Find(chest.transform.position);
-			return(around != null && around.IsCity());
+			// Only how many coins and torches are kept goes by the village, so it's looked up only for them
+			Village around = ((IsTorch(item) || GoldLedger.IsCoins(PrefabNames.Of(item))) ? Village.Find(chest.transform.position) : null);
+			return(ChestRoomFor(kind, slots, store.m_inventory.Count, woodSlots, holdsFood, holdsItem, (counted ? villageStacks : 0), KeptStacks(item, around), stackRoom, maxStack));
 		}
 
 		/// <summary>
@@ -1216,7 +1205,7 @@ namespace VikingVillages
 				free += LootSlotsFree(chest);
 			}
 			detail = " - " + usable.Count + " of the village's " + VillageChests(village).Count + " chests usable, " + free + " slots free for loot" + DescribeKeepers(item);
-			return(NoChestWhyFor(StacksIn(item, usable), KeptStacks(item, village.IsCity())));
+			return(NoChestWhyFor(StacksIn(item, usable), KeptStacks(item, village)));
 		}
 
 		/// <summary>
@@ -1567,7 +1556,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds where to drop something the vikings don't use that no chest takes (see PickDumpSpot), noting the pick in
-		/// the log and the totals
+		/// the log and the totals, or why there's none (see dumpMissWhy)
 		/// </summary>
 		/// <param name="item">What it drops</param>
 		/// <param name="spot">The spot</param>
@@ -1577,14 +1566,25 @@ namespace VikingVillages
 			spot = Vector3.zero;
 			if (Pathfinding.instance == null || ZoneSystem.instance == null)
 			{
+				dumpMissWhy = "the world isn't loaded";
 				return(false);
 			}
 			long start = PerfLog.Start();
-			bool found = PickDumpSpot(out spot, out bool onPile, out float swim);
+			DumpMisses misses = new DumpMisses();
+			bool found = PickDumpSpot(misses, out spot, out bool onPile, out float swim);
 			PerfLog.End(PerfLog.LifeGroup, "looking for where to drop loot outside", start);
 			string kind = (found ? (onPile ? "on the pile" : "at a new spot") + ((swim > 0f) ? ", with a swim" : "") : "none found");
 			TestLog.Count("Spots picked to drop loot outside, by kind", kind);
-			if (found && (TestLog.On || Player.m_debugMode))
+			if (!found)
+			{
+				dumpMissWhy = misses.Describe();
+				TestLog.Count("Looks for a spot to drop loot outside that found none, by the main reason", misses.Main());
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Loot: " + TestLog.Name(humanoid, "F1") + " finds nowhere outside the village to drop " + item.m_stack + " " + TestLog.ItemName(item) + " - spots passed over: " + dumpMissWhy);
+				}
+			}
+			else if (TestLog.On || Player.m_debugMode)
 			{
 				Plugin.Log.LogInfo("Loot: " + TestLog.Name(humanoid, "F1") + " carries " + item.m_stack + " " + TestLog.ItemName(item) + " out of the village to drop " + kind + ", " + Coords.Of(spot, "F1") + ", " + village.DistanceOutside(spot).ToString("F0") + "m past its edge, " + ((swim > 0f) ? "a swim of " + swim.ToString("F0") + "m on the way" : "no swim on the way"));
 			}
@@ -1598,11 +1598,12 @@ namespace VikingVillages
 		/// without swimming, and only with none found, it swims to the pile, or else to the new spot with the shortest
 		/// swim. Measures the swim to DumpSearches spots at the most
 		/// </summary>
+		/// <param name="misses">Given why each spot was passed over</param>
 		/// <param name="spot">The spot</param>
 		/// <param name="onPile">Whether it's beside a pile</param>
 		/// <param name="swim">How far the viking has to be able to swim to get there, in meters</param>
 		/// <returns>False when it can't get to any, or the pile it can walk to has an enemy near it</returns>
-		private bool PickDumpSpot(out Vector3 spot, out bool onPile, out float swim)
+		private bool PickDumpSpot(DumpMisses misses, out Vector3 spot, out bool onPile, out float swim)
 		{
 			spot = Vector3.zero;
 			onPile = false;
@@ -1616,15 +1617,21 @@ namespace VikingVillages
 				looked.Add(pile);
 				if (!NavmeshPoints.FindValidPoint(out Vector3 beside, pile, DumpPileReach, Pathfinding.AgentType.Humanoid, true) || HasToSwim(beside))
 				{
+					misses.Add(DumpMisses.PileNoGround);
 					continue;
 				}
 				searches--;
 				swim = SwimToDump(ref from, beside);
 				if (swim < 0f)
 				{
+					misses.Add(DumpMisses.PileNoWay);
 					continue;
 				}
-				bool enemy = EnemyNear(beside, ForageSafety);
+				bool enemy = EnemyNear(beside, ForageSafety, out Character near);
+				if (enemy)
+				{
+					misses.Add(DumpMisses.PileEnemy, TestLog.Label(near));
+				}
 				if (swim == 0f)
 				{
 					spot = beside;
@@ -1641,7 +1648,16 @@ namespace VikingVillages
 			away.y = 0f;
 			away = ((away.sqrMagnitude > 0.01f) ? away.normalized : Vector3.forward);
 			Vector3[] spots = new Vector3[DumpTries];
-			int picked = StaminaRules.DriestSpot(DumpTries, (int i) => (NewDumpSpot(away, i, out spots[i]) ? (bool?)(SwimStraight(from, spots[i]) <= 0f) : null), (int i) => SwimToDump(ref from, spots[i]), searches, out swim);
+			System.Func<int, float> measure = (int i) =>
+			{
+				float meters = SwimToDump(ref from, spots[i]);
+				if (meters < 0f)
+				{
+					misses.Add(DumpMisses.NoWay);
+				}
+				return(meters);
+			};
+			int picked = StaminaRules.DriestSpot(DumpTries, (int i) => (NewDumpSpot(away, i, misses, out spots[i]) ? (bool?)(SwimStraight(from, spots[i]) <= 0f) : null), measure, searches, out swim);
 			if (acrossWater.HasValue && (picked < 0 || swim > 0f))
 			{
 				spot = acrossWater.Value;
@@ -1665,9 +1681,10 @@ namespace VikingVillages
 		/// <param name="away">The direction the viking is from the village's middle, level and 1 long</param>
 		/// <param name="index">Which of the DumpTries directions to look in - the first is the viking's own, and the later
 		/// ones fan out around the village at random</param>
+		/// <param name="misses">Given why each spot was passed over</param>
 		/// <param name="spot">The spot</param>
 		/// <returns>False when there's none within DumpReach of the village's edge</returns>
-		private bool NewDumpSpot(Vector3 away, int index, out Vector3 spot)
+		private bool NewDumpSpot(Vector3 away, int index, DumpMisses misses, out Vector3 spot)
 		{
 			Vector3 direction = Quaternion.Euler(0f, Random.Range(-1f, 1f) * 180f * index / DumpTries, 0f) * away;
 			float edge = village.EdgeAlong(direction);
@@ -1676,16 +1693,30 @@ namespace VikingVillages
 				Vector3 point = village.Middle + direction * distance;
 				if (EffectArea.IsPointInsideArea(point, EffectArea.Type.PlayerBase, DumpBaseMargin) != null)
 				{
+					misses.Add(DumpMisses.InBase);
 					continue;
 				}
-				if (!NavmeshPoints.FindValidPoint(out spot, point, 2f, Pathfinding.AgentType.Humanoid, true) || HasToSwim(spot))
+				if (!NavmeshPoints.FindValidPoint(out spot, point, 2f, Pathfinding.AgentType.Humanoid, true))
 				{
+					misses.Add(DumpMisses.NoGround);
 					continue;
 				}
-				if (EffectArea.IsPointInsideArea(spot, EffectArea.Type.PlayerBase, DumpBaseMargin) == null && !EnemyNear(spot, ForageSafety))
+				if (HasToSwim(spot))
 				{
-					return(true);
+					misses.Add(DumpMisses.DeepWater);
+					continue;
 				}
+				if (EffectArea.IsPointInsideArea(spot, EffectArea.Type.PlayerBase, DumpBaseMargin) != null)
+				{
+					misses.Add(DumpMisses.InBase);
+					continue;
+				}
+				if (EnemyNear(spot, ForageSafety, out Character enemy))
+				{
+					misses.Add(DumpMisses.Enemy, TestLog.Label(enemy));
+					continue;
+				}
+				return(true);
 			}
 			spot = Vector3.zero;
 			return(false);
@@ -1761,16 +1792,27 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether there's still danger where the viking last turned back from carrying an item out of the village
 		/// (see LootJob.TurnBackFromDanger and DangerNear), so it doesn't set out only to turn back again - forgetting the
-		/// spot once there's none
+		/// spot once there's none, and noting the monster there as why it can't drop the item (see dumpMissWhy)
 		/// </summary>
 		/// <returns>True while there is</returns>
 		private bool DumpDangerStays()
 		{
-			if (dumpDangerAt.HasValue && !DangerNear(dumpDangerAt.Value))
+			if (!dumpDangerAt.HasValue)
+			{
+				return(false);
+			}
+			if (!DangerNear(dumpDangerAt.Value, ForageSafety, out Character monster))
 			{
 				dumpDangerAt = null;
+				return(false);
 			}
-			return(dumpDangerAt.HasValue);
+			dumpMissWhy = TestLog.Name(monster) + " is still near where it turned back, " + Coords.Of(dumpDangerAt.Value);
+			TestLog.Count("Looks for a spot to drop loot outside that found none, by the main reason", "a monster still near where it turned back");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Loot: " + TestLog.Name(humanoid, "F1") + " doesn't carry loot out of the village - " + dumpMissWhy);
+			}
+			return(true);
 		}
 
 		/// <summary>

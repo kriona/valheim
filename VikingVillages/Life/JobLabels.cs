@@ -109,6 +109,7 @@ namespace VikingVillages
 			{ "StockJob", "gather wood" },
 			{ "StrollJob", "stroll" },
 			{ "TakeDownJob", "take down log" },
+			{ "TakeTorchJob", "take torch" },
 			{ "TalkJob", "talk" },
 			{ "TeachJob", "teach power" },
 			{ "TorchJob", "make torch" },

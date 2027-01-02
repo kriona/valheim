@@ -2987,6 +2987,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the village keeps a torch for each of its vikings, and never fewer than two
+		/// </summary>
+		/// <param name="vikings">How many vikings the village has</param>
+		/// <param name="expected">How many torches it keeps</param>
+		[Theory]
+		[InlineData(14, 14)]
+		[InlineData(1, 2)]
+		[InlineData(0, 2)]
+		public void KeepsATorchForEachViking(int vikings, int expected)
+		{
+			Assert.Equal(expected, VillageLife.StacksKeptFor(false, false, false, false, false, vikings));
+		}
+
+		/// <summary>
 		/// Checks that gear, kept without limit, leaves room for as much more as could come
 		/// </summary>
 		[Fact]

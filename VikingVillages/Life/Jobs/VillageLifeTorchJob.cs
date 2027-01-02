@@ -5,14 +5,45 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Crafting a new torch (see TorchJob), and when a viking needs one
+	/// Taking a torch from the village's chests (see TakeTorchJob) or crafting a new one (see TorchJob), and when a
+	/// viking needs one
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds a torch for the viking to craft - when its own is half burnt or it has none, and it has no spare (see
-		/// NeedsTorch) - with what the torch takes in the village's chests or carried, and wood it can get, or else the
-		/// job that gets what the village is short of, like a hunt for resin (see GatherFor)
+		/// Checks whether an item is a torch a viking can carry
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		private static bool IsTorch(ItemDrop.ItemData item)
+		{
+			return(item != null && item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Torch);
+		}
+
+		/// <summary>
+		/// Checks whether a torch in a chest has enough burn left for a viking to take it up in place of crafting one -
+		/// more than TorchReplaceShare of its strength, or it would need another as soon as it had it (see NeedsTorch)
+		/// </summary>
+		/// <param name="item">The item in the chest</param>
+		/// <returns>True when it's such a torch</returns>
+		private static bool IsSpareTorch(ItemDrop.ItemData item)
+		{
+			return(IsTorch(item) && item.m_dropPrefab != null && !VikingItems.IsCarried(item) && item.m_durability > item.GetMaxDurability() * TorchReplaceShare);
+		}
+
+		/// <summary>
+		/// Finds the nearest of the village's chests holding a torch the viking can take up (see IsSpareTorch)
+		/// </summary>
+		/// <returns>The chest, or null when none holds one</returns>
+		private Container FindTorchChest()
+		{
+			return(Nearest(UsableChests().FindAll((Container chest) => chest.GetInventory().GetAllItems().Exists(IsSpareTorch))));
+		}
+
+		/// <summary>
+		/// Finds a torch for the viking - when its own is half burnt or it has none, and it has no spare (see NeedsTorch) -
+		/// one from the village's chests, or else one to craft with what the torch takes in the chests or carried, and wood
+		/// it can get, or else the job that gets what the village is short of, like a hunt for resin (see GatherFor)
 		/// </summary>
 		/// <returns>The job, or null when it needs no torch or can't get what one takes</returns>
 		private Job FindTorchWork()
@@ -20,6 +51,10 @@ namespace VikingVillages
 			if (!NeedsTorch())
 			{
 				return(null);
+			}
+			if (FindTorchChest() != null)
+			{
+				return(new TakeTorchJob(this));
 			}
 			ArrowPlan plan = PlanCraft(TorchPrefab, out string missing);
 			if (plan == null)
@@ -96,9 +131,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a torch for the viking to craft at dusk or night, when its torches won't see it through the dark (see
-		/// TorchShort) - only from wood and what else a torch takes that it carries or the village's chests hold, since
-		/// it doesn't go out gathering in the dark - leaving it for NightTorchRetry seconds when they can't give it that
+		/// Finds a torch for the viking at dusk or night, when its torches won't see it through the dark (see TorchShort) -
+		/// one from the village's chests, or else one to craft, only from wood and what else a torch takes that it carries
+		/// or the chests hold, since it doesn't go out gathering in the dark - leaving it for NightTorchRetry seconds when
+		/// they can't give it that
 		/// </summary>
 		/// <returns>The job, or null when its torches will do or it can't craft one</returns>
 		private Job FindNightTorchWork()
@@ -107,6 +143,10 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			if (FindTorchChest() != null)
+			{
+				return(new TakeTorchJob(this));
+			}
 			ArrowPlan plan = PlanCraft(TorchPrefab, out string _);
 			if (plan == null || VillageWood() < plan.Wood)
 			{
@@ -114,6 +154,102 @@ namespace VikingVillages
 				return(null);
 			}
 			return(new TorchJob(this, plan, true));
+		}
+
+		/// <summary>
+		/// Takes a torch out of a chest the viking has reached for its own (see IsSpareTorch)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>False when the chest is in use or has none left, or the viking has no room for it</returns>
+		private bool TakeTorch(Container chest)
+		{
+			if (!OpenChest(chest))
+			{
+				return(false);
+			}
+			Inventory store = chest.GetInventory();
+			ItemDrop.ItemData torch = store.GetAllItems().Find(IsSpareTorch);
+			if (torch == null || Carry(torch, 1, CarryCraft) <= 0)
+			{
+				return(false);
+			}
+			store.RemoveItem(torch, 1);
+			ItemDrop.ItemData taken = humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsTorch(item) && IsCarriedFor(item, CarryCraft));
+			if (taken != null)
+			{
+				taken.m_customData.Remove(VikingItems.CarryKey);
+				humanoid.GetInventory().Changed();
+			}
+			TestLog.Count("Torches taken from the chests", TestLog.ItemName(torch));
+			return(true);
+		}
+
+		/// <summary>
+		/// Taking a torch from the village's chests to carry, in place of crafting one (see FindTorchWork and
+		/// FindNightTorchWork)
+		/// </summary>
+		private class TakeTorchJob : Job
+		{
+			private Container chest;
+			private float actAt = -1f;
+
+			/// <summary>
+			/// Makes the job
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			public TakeTorchJob(VillageLife owner) : base(owner)
+			{
+			}
+
+			/// <summary>
+			/// Walks to the nearest chest holding a torch it can take up and takes it
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it has the torch, or no chest it can get to holds one</returns>
+			public override bool Tick(float dt)
+			{
+				if (chest == null || !life.Usable(chest))
+				{
+					chest = life.FindTorchChest();
+					actAt = -1f;
+					if (chest == null)
+					{
+						return(true);
+					}
+				}
+				if (!life.AtChest(chest))
+				{
+					life.GoToChest(dt, chest);
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						life.Avoid(chest.m_nview);
+						chest = null;
+					}
+					return(false);
+				}
+				if (actAt < 0f)
+				{
+					life.Face(chest.transform.position);
+					VikingPoses.Interact(life.humanoid);
+					life.ShowChestOpen(chest);
+					actAt = Time.time + ReachTime;
+					return(false);
+				}
+				if (Time.time < actAt)
+				{
+					return(false);
+				}
+				if (life.TakeTorch(chest))
+				{
+					return(true);
+				}
+				// A chest it took nothing from - no room to carry it, say - is left alone for a while
+				life.Avoid(chest.m_nview);
+				chest = null;
+				actAt = -1f;
+				return(false);
+			}
 		}
 
 		/// <summary>

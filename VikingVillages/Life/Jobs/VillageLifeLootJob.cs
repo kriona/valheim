@@ -898,7 +898,7 @@ namespace VikingVillages
 							{
 								return(HoldOn(carried));
 							}
-							life.PutDownLoot(true, dumpWhy, dumpDetail + ", and there's been nowhere outside the village to drop it for " + DumpGiveUpTime.ToString("F0") + "s", carried);
+							life.PutDownLoot(true, dumpWhy, dumpDetail + ", and there's been nowhere outside the village to drop it for " + DumpGiveUpTime.ToString("F0") + "s - on the last look: " + life.dumpMissWhy, carried);
 							return(NextCarried() == null);
 						}
 						life.dumpNowhereSince = -1f;

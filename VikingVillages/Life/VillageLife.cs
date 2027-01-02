@@ -621,17 +621,20 @@ namespace VikingVillages
 		private const float KillLootRadius = 8f;
 
 		/// <summary>
-		/// The most stacks of an item the vikings don't use - anything but wood, food, tools, gear and a village's coins
-		/// (see StacksKeptFor) - they keep in the village's chests, one to a chest at most, and of each trophy, which only
+		/// The most stacks of an item the vikings don't use - anything but wood, food, tools, gear, torches and a village's
+		/// coins (see StacksKeptFor) - they keep in the village's chests, one to a chest at most, and of each trophy, which only
 		/// piles up
 		/// </summary>
 		private const int VillageStacksMax = 2;
 		private const int TrophyStacks = 1;
 
 		/// <summary>
-		/// On an item a viking dropped outside the village because no chest takes it, that no viking stores it again
+		/// On an item a viking dropped outside the village because no chest takes it, that no viking stores it again - and
+		/// how long one put down inside the village, with nowhere outside to drop it, lies there before it's loot again
+		/// (see IsDiscarded), in seconds, half a game day
 		/// </summary>
 		private static readonly int DiscardKey = "kriona.VikingVillages.vikingDiscard".GetStableHashCode();
+		private const float DiscardRetryTime = 900f;
 
 		/// <summary>
 		/// Where a viking drops an item no chest takes - how far past the village's edge it looks, how far
@@ -1790,6 +1793,11 @@ namespace VikingVillages
 		/// set out again while there's still danger near there (see DumpDangerStays)
 		/// </summary>
 		private Vector3? dumpDangerAt;
+
+		/// <summary>
+		/// Why the viking's last look for somewhere outside the village to drop an item found nowhere, for the log
+		/// </summary>
+		private string dumpMissWhy = "";
 
 		/// <summary>
 		/// Where danger near the viking turned it back from getting forage, wood or loot outside the village, or null - it
